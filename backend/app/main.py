@@ -1,18 +1,31 @@
 from fastapi import FastAPI
 
+from app.api.upload import router as upload_router
+
 from app.core.config import (
     APP_NAME,
     APP_VERSION,
-    DESCRIPTION,
+    DESCRIPTION
 )
 
 app = FastAPI(
+
     title=APP_NAME,
+
     version=APP_VERSION,
-    description=DESCRIPTION,
+
+    description=DESCRIPTION
+
 )
+
+app.include_router(upload_router)
+
+
 @app.get("/")
 def home():
+
     return {
-        "message": "🚀 CareerGPT Backend Running Successfully"
+
+        "message": "CareerGPT Backend Running 🚀"
+
     }
