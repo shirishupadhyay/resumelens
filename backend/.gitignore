@@ -1,47 +1,68 @@
+# ==========================================
 # Python
+# ==========================================
 __pycache__/
 *.py[cod]
-*$py.class
+*.pyo
+*.pyd
 
-# Virtual Environment
+# Virtual Environments
 venv/
 .venv/
 env/
 
+# ==========================================
 # Environment Variables
+# ==========================================
 .env
+.env.*
 
-# IDE
+# ==========================================
+# FastAPI / Backend
+# ==========================================
+backend/uploads/
+backend/logs/
+backend/qdrant_storage/
+
+# ==========================================
+# Testing
+# ==========================================
+.pytest_cache/
+.coverage
+coverage/
+htmlcov/
+
+# ==========================================
+# Jupyter
+# ==========================================
+.ipynb_checkpoints/
+
+# ==========================================
+# Frontend (React/Vite)
+# ==========================================
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# ==========================================
+# IDEs
+# ==========================================
 .vscode/
 .idea/
 
-# OS
+# ==========================================
+# Operating System
+# ==========================================
 .DS_Store
 Thumbs.db
 
+# ==========================================
 # Logs
+# ==========================================
 *.log
 
-# Python Cache
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# Uploaded Documents
-uploads/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Build
-build/
-dist/
-*.egg-info/
-
-# Coverage
-.coverage
-htmlcov/
-
-# SQLite
-*.db
-*.sqlite3
+# ==========================================
+# Temporary Files
+# ==========================================
+*.tmp
+*.temp

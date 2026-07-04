@@ -6,3 +6,4 @@ class UploadResponse(BaseModel):
     pages: int
     characters: int
     chunks: int
+    status: str
