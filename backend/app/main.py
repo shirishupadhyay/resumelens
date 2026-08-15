@@ -10,6 +10,7 @@ from app.core.config import (
 from app.api.upload import router as upload_router
 from app.api.query import router as query_router
 from app.api.chat import router as chat_router
+from app.api.jd import router as jd_router  # 👈 new import
 
 app = FastAPI(
     title=APP_NAME,
@@ -28,6 +29,8 @@ app.add_middleware(
 app.include_router(upload_router, prefix="/api")
 app.include_router(query_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
+app.include_router(jd_router,prefix="/api")  # 👈 new line
+
 
 
 @app.get("/")

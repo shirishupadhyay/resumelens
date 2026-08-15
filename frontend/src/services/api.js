@@ -1,8 +1,6 @@
+// api.js — corrected
 import axios from "axios";
 
-// In dev (npm run dev), Vite proxies /api to localhost:8000 (see vite.config.js).
-// In production (Docker), nginx proxies /api to the backend container.
-// Either way, the frontend never needs to know the backend's actual host.
 const api = axios.create({
 	baseURL: import.meta.env.VITE_API_BASE_URL || "/api",
 });
@@ -20,5 +18,13 @@ export async function uploadResume(file) {
 
 export async function sendCareerQuestion(question) {
 	const { data } = await api.post("/chat", { question });
+	return data;
+}
+
+export async function analyzeJD(filename, jdText) {
+	const { data } = await api.post("/jd/analyze", {
+		filename,
+		jd_text: jdText,
+	});
 	return data;
 }

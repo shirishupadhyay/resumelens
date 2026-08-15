@@ -4,13 +4,14 @@ import {
     FiCheckCircle,
     FiCpu,
     FiFileText,
+    FiTarget,
     FiTerminal,
     FiUploadCloud,
     FiWifi,
 } from "react-icons/fi";
 
 import Navbar from "../components/layout/Navbar";
-import { sendCareerQuestion, uploadResume } from "../services/api";
+import { analyzeJD, sendCareerQuestion, uploadResume } from "../services/api";
 
 const TRACE_STEPS = [
     "embedding query…",
@@ -32,6 +33,7 @@ export default function Home() {
     const [draftMessage, setDraftMessage] = useState("");
     const [messages, setMessages] = useState(initialMessages);
     const [resumeFile, setResumeFile] = useState(null);
+    const [indexedFilename, setIndexedFilename] = useState(null);
     const [uploadStatus, setUploadStatus] = useState("no file indexed");
     const [chunkCount, setChunkCount] = useState(0);
     const [isUploading, setIsUploading] = useState(false);
@@ -42,6 +44,9 @@ export default function Home() {
     const [isThemeFlipped, setIsThemeFlipped] = useState(
         () => localStorage.getItem("careergpt-theme") === "light",
     );
+
+    const [jdText, setJdText] = useState("");
+    const [isAnalyzingJD, setIsAnalyzingJD] = useState(false);
 
     const fileInputRef = useRef(null);
     const scrollRef = useRef(null);
@@ -90,6 +95,7 @@ export default function Home() {
         try {
             const response = await uploadResume(selectedFile);
             setResumeFile(selectedFile);
+            setIndexedFilename(response.filename);
             setChunkCount(response.chunks ?? 0);
             setUploadStatus(`${response.filename} · ${response.chunks} chunks indexed`);
             setMessages((current) => [
@@ -97,7 +103,7 @@ export default function Home() {
                 {
                     id: `upload-${Date.now()}`,
                     role: "assistant",
-                    content: `${response.filename} is indexed. Ask about role fit, gaps, or how to frame a project — I'll pull straight from the document.`,
+                    content: `${response.filename} is indexed. Ask about role fit, gaps, or how to frame a project — I'll pull straight from the document. You can also paste a job description in the sidebar to check your match.`,
                 },
             ]);
         } catch (uploadError) {
@@ -151,6 +157,53 @@ export default function Home() {
         }
     };
 
+    const handleAnalyzeJD = async () => {
+        const trimmedJD = jdText.trim();
+        if (!trimmedJD || isAnalyzingJD) return;
+
+        if (!indexedFilename) {
+            setErrorMessage("Upload a resume before analyzing against a job description.");
+            return;
+        }
+
+        setErrorMessage("");
+        setIsAnalyzingJD(true);
+        setMessages((current) => [
+            ...current,
+            {
+                id: `user-jd-${Date.now()}`,
+                role: "user",
+                content: "Analyze my resume against this job description.",
+            },
+        ]);
+
+        try {
+            const result = await analyzeJD(indexedFilename, trimmedJD);
+            setMessages((current) => [
+                ...current,
+                {
+                    id: `assistant-jd-${Date.now()}`,
+                    role: "assistant",
+                    type: "jd-result",
+                    data: result,
+                },
+            ]);
+            setJdText("");
+        } catch (jdError) {
+            setMessages((current) => [
+                ...current,
+                {
+                    id: `assistant-jd-error-${Date.now()}`,
+                    role: "assistant",
+                    content: jdError?.response?.data?.detail || "JD analysis failed. Try again.",
+                    isError: true,
+                },
+            ]);
+        } finally {
+            setIsAnalyzingJD(false);
+        }
+    };
+
     const latestAssistantMessage = useMemo(
         () => [...messages].reverse().find((message) => message.role === "assistant") ?? initialMessages[0],
         [messages],
@@ -164,24 +217,32 @@ export default function Home() {
                 :root[data-theme='dark'] {
                     --app-bg: #0a0e14;
                     --app-surface: #10161f;
-                    --app-border: #1f2a38;
-                    --app-text: #dce6f0;
-                    --app-muted: #7a8aa0;
-                    --app-accent: #4fd1c5;
-                    --app-accent-soft: rgba(79, 209, 197, 0.1);
-                    --app-accent-2: #f5b759;
-                    --app-danger: #f2777a;
+                    --app-border: #212d3d;
+                    --app-text: #e8eef5;
+                    --app-muted: #93a3b8;
+                    --app-accent: #5eead4;
+                    --app-accent-soft: rgba(94, 234, 212, 0.1);
+                    --app-user: #7dd3fc;
+                    --app-user-soft: rgba(125, 211, 252, 0.12);
+                    --app-accent-2: #fbbf24;
+                    --app-danger: #fb7185;
+                    --app-success: #4ade80;
+                    --app-success-soft: rgba(74, 222, 128, 0.1);
                 }
                 :root[data-theme='light'] {
                     --app-bg: #eef1f5;
                     --app-surface: #ffffff;
                     --app-border: #d7dee6;
                     --app-text: #10161f;
-                    --app-muted: #5b6b7d;
+                    --app-muted: #4b5b6d;
                     --app-accent: #0f8a7c;
                     --app-accent-soft: rgba(15, 138, 124, 0.09);
+                    --app-user: #0369a1;
+                    --app-user-soft: rgba(3, 105, 161, 0.08);
                     --app-accent-2: #b6740e;
                     --app-danger: #c23b3e;
+                    --app-success: #15803d;
+                    --app-success-soft: rgba(21, 128, 61, 0.08);
                 }
                 .cg-display { font-family: 'Space Mono', 'IBM Plex Mono', monospace; }
                 .cg-mono { font-family: 'IBM Plex Mono', monospace; }
@@ -215,18 +276,18 @@ export default function Home() {
                     onUploadClick={handleUploadClick}
                 />
 
-                <main className="mx-auto grid w-full max-w-6xl flex-1 gap-4 px-4 py-5 sm:px-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:px-8 lg:py-6">
+                <main className="mx-auto grid w-full max-w-6xl flex-1 gap-4 px-4 py-5 sm:px-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:px-8 lg:py-6">
                     {/* EXPLORER PANEL */}
                     <section className="flex flex-col gap-4 rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-4">
                         <div>
                             <p className="cg-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[color:var(--app-muted)]">
                                 careergpt / explorer
                             </p>
-                            <h1 className="cg-display mt-2 text-2xl font-bold leading-tight tracking-tight sm:text-[26px]">
+                            <h1 className="cg-display mt-2 text-2xl font-bold leading-tight tracking-tight sm:text-[27px]">
                                 Ask your resume
                                 <span className="text-[color:var(--app-accent)]">_</span>
                             </h1>
-                            <p className="cg-body mt-3 text-[13px] leading-6 text-[color:var(--app-muted)]">
+                            <p className="cg-body mt-3 text-[14px] leading-6 text-[color:var(--app-muted)]">
                                 A retrieval-backed agent. Index a PDF, then query it directly —
                                 gaps, role fit, project framing, interview prep.
                             </p>
@@ -242,10 +303,10 @@ export default function Home() {
                                 <FiUploadCloud className="text-base" />
                             </div>
                             <div className="min-w-0 flex-1">
-                                <p className="cg-mono text-[12px] font-medium text-[color:var(--app-text)]">
+                                <p className="cg-mono text-[13px] font-medium text-[color:var(--app-text)]">
                                     {isUploading ? "indexing…" : "+ add resume.pdf"}
                                 </p>
-                                <p className="cg-body mt-0.5 truncate text-[12px] text-[color:var(--app-muted)]">
+                                <p className="cg-body mt-0.5 truncate text-[13px] text-[color:var(--app-muted)]">
                                     drop a PDF to index it
                                 </p>
                             </div>
@@ -253,37 +314,66 @@ export default function Home() {
                         </button>
 
                         <div className="rounded-lg border border-[color:var(--app-border)] p-3">
-                            <p className="cg-mono text-[10px] uppercase tracking-[0.2em] text-[color:var(--app-muted)]">
+                            <p className="cg-mono text-[11px] uppercase tracking-[0.2em] text-[color:var(--app-muted)]">
                                 workspace
                             </p>
                             <div className="mt-2 flex items-center gap-2.5 rounded-md bg-[color:var(--app-accent-soft)] px-2.5 py-2">
                                 <span
                                     className={`h-1.5 w-1.5 shrink-0 rounded-full ${isIndexed ? "cg-led bg-[color:var(--app-accent)]" : "bg-[color:var(--app-muted)]"}`}
                                 />
-                                <FiFileText className="shrink-0 text-[13px] text-[color:var(--app-muted)]" />
-                                <span className="cg-mono truncate text-[12px] text-[color:var(--app-text)]">
+                                <FiFileText className="shrink-0 text-[14px] text-[color:var(--app-muted)]" />
+                                <span className="cg-mono truncate text-[13px] text-[color:var(--app-text)]">
                                     {resumeFile?.name ?? "resume.pdf"}
                                 </span>
                             </div>
-                            <p className="cg-mono mt-2 text-[11px] text-[color:var(--app-muted)]">{uploadStatus}</p>
+                            <p className="cg-mono mt-2 text-[12px] text-[color:var(--app-muted)]">{uploadStatus}</p>
+                        </div>
+
+                        {/* JD MATCH PANEL */}
+                        <div className="rounded-lg border border-[color:var(--app-border)] p-3">
+                            <p className="cg-mono text-[11px] uppercase tracking-[0.2em] text-[color:var(--app-muted)]">
+                                jd match
+                            </p>
+                            <textarea
+                                value={jdText}
+                                onChange={(event) => setJdText(event.target.value)}
+                                placeholder="paste a job description…"
+                                rows={5}
+                                disabled={isAnalyzingJD}
+                                className="cg-body mt-2 w-full resize-none rounded-md border border-[color:var(--app-border)] bg-[color:var(--app-bg)] px-2.5 py-2 text-[13px] leading-5 text-[color:var(--app-text)] outline-none placeholder:text-[color:var(--app-muted)] disabled:opacity-60"
+                            />
+                            <button
+                                type="button"
+                                onClick={handleAnalyzeJD}
+                                disabled={isAnalyzingJD || !jdText.trim() || !isIndexed}
+                                className="cg-mono mt-2 flex w-full items-center justify-center gap-2 rounded-md bg-[color:var(--app-accent)] px-3 py-2.5 text-[13px] font-medium text-[#04120f] transition hover:-translate-y-0.5 disabled:opacity-40 disabled:hover:translate-y-0"
+                            >
+                                <FiTarget className="text-sm" />
+                                {isAnalyzingJD ? "analyzing…" : "analyze fit"}
+                            </button>
+                            {!isIndexed ? (
+                                <p className="cg-mono mt-1.5 text-[11px] text-[color:var(--app-muted)]">
+                                    upload a resume first
+                                </p>
+                            ) : null}
                         </div>
 
                         <div className="mt-auto space-y-2 rounded-lg border border-[color:var(--app-border)] p-3">
-                            <p className="cg-mono text-[10px] uppercase tracking-[0.2em] text-[color:var(--app-muted)]">
+                            <p className="cg-mono text-[11px] uppercase tracking-[0.2em] text-[color:var(--app-muted)]">
                                 system
                             </p>
-                            <div className="flex items-center gap-2 text-[12px] text-[color:var(--app-muted)]">
-                                <FiCpu className="text-[13px] text-[color:var(--app-accent)]" />
+                            <div className="flex items-center gap-2 text-[13px] text-[color:var(--app-muted)]">
+                                <FiCpu className="text-[14px] text-[color:var(--app-accent)]" />
                                 <span className="cg-mono">retrieval-augmented, top-k reranked</span>
                             </div>
-                            <div className="flex items-center gap-2 text-[12px] text-[color:var(--app-muted)]">
-                                <FiCheckCircle className="text-[13px] text-[color:var(--app-accent)]" />
+                            <div className="flex items-center gap-2 text-[13px] text-[color:var(--app-muted)]">
+                                <FiCheckCircle className="text-[14px] text-[color:var(--app-accent)]" />
                                 <span className="cg-mono">answers cite retrieved chunks</span>
                             </div>
                         </div>
 
                         {errorMessage ? (
-                            <div className="cg-mono rounded-lg border border-[color:var(--app-danger)]/30 bg-[color:var(--app-danger)]/10 px-3 py-2.5 text-[12px] text-[color:var(--app-danger)]">
+                            <div className="cg-mono rounded-lg border border-[color:var(--app-danger)]/30 bg-[color:var(--app-danger)]/10 px-3 py-2.5 text-[13px] text-[color:var(--app-danger)]">
                                 error: {errorMessage}
                             </div>
                         ) : null}
@@ -293,12 +383,12 @@ export default function Home() {
                     <section className="flex min-h-[600px] flex-col rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)]">
                         <div className="flex items-center justify-between gap-3 border-b border-[color:var(--app-border)] px-4 py-3 sm:px-5">
                             <div className="flex items-center gap-2">
-                                <FiTerminal className="text-[13px] text-[color:var(--app-accent)]" />
-                                <span className="cg-mono text-[12px] text-[color:var(--app-muted)]">
+                                <FiTerminal className="text-[14px] text-[color:var(--app-accent)]" />
+                                <span className="cg-mono text-[13px] text-[color:var(--app-muted)]">
                                     ~/career-agent/chat.log
                                 </span>
                             </div>
-                            <div className="cg-mono hidden rounded-full border border-[color:var(--app-border)] px-2.5 py-1 text-[10px] uppercase tracking-[0.18em] text-[color:var(--app-muted)] sm:block">
+                            <div className="cg-mono hidden rounded-full border border-[color:var(--app-border)] px-2.5 py-1 text-[11px] uppercase tracking-[0.18em] text-[color:var(--app-muted)] sm:block">
                                 {latestAssistantMessage.role === "assistant" ? "ready" : "waiting"}
                             </div>
                         </div>
@@ -306,25 +396,86 @@ export default function Home() {
                         <div ref={scrollRef} className="cg-scroll flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
                             {messages.map((message) => {
                                 const isUser = message.role === "user";
+
+                                if (message.type === "jd-result") {
+                                    const { match_score, matched_skills, missing_skills, reframe_suggestions, summary } =
+                                        message.data ?? {};
+                                    return (
+                                        <div
+                                            key={message.id}
+                                            className="max-w-[90%] rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-bg)] p-4 sm:max-w-[85%]"
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <span className="cg-mono text-[12px] uppercase tracking-[0.2em] text-[color:var(--app-muted)]">
+                                                    jd match
+                                                </span>
+                                                <span className="cg-display text-xl font-bold text-[color:var(--app-accent)]">
+                                                    {match_score ?? 0}%
+                                                </span>
+                                            </div>
+
+                                            {summary ? (
+                                                <p className="cg-body mt-2 text-[14.5px] leading-7 text-[color:var(--app-text)]">
+                                                    {summary}
+                                                </p>
+                                            ) : null}
+
+                                            <div className="mt-3 flex flex-wrap gap-1.5">
+                                                {(matched_skills ?? []).map((skill) => (
+                                                    <span
+                                                        key={`m-${skill}`}
+                                                        className="cg-mono rounded-full border border-[color:var(--app-success)]/40 bg-[color:var(--app-success-soft)] px-2.5 py-1 text-[11px] text-[color:var(--app-success)]"
+                                                    >
+                                                        ✓ {skill}
+                                                    </span>
+                                                ))}
+                                                {(missing_skills ?? []).map((skill) => (
+                                                    <span
+                                                        key={`x-${skill}`}
+                                                        className="cg-mono rounded-full border border-[color:var(--app-danger)]/30 bg-[color:var(--app-danger)]/10 px-2.5 py-1 text-[11px] text-[color:var(--app-danger)]"
+                                                    >
+                                                        ✗ {skill}
+                                                    </span>
+                                                ))}
+                                            </div>
+
+                                            {reframe_suggestions?.length > 0 ? (
+                                                <div className="mt-3 space-y-2.5 border-t border-[color:var(--app-border)] pt-3">
+                                                    {reframe_suggestions.map((suggestion, index) => (
+                                                        <div key={index} className="text-[13.5px] leading-6">
+                                                            <span className="cg-mono text-[color:var(--app-accent-2)]">
+                                                                {suggestion.missing_skill}:{" "}
+                                                            </span>
+                                                            <span className="cg-body text-[color:var(--app-muted)]">
+                                                                {suggestion.suggestion}
+                                                            </span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : null}
+                                        </div>
+                                    );
+                                }
+
                                 return (
                                     <div key={message.id} className={`max-w-[90%] sm:max-w-[75%] ${isUser ? "ml-auto" : ""}`}>
                                         {!isUser && Array.isArray(message.sources) && message.sources.length > 0 ? (
-                                            <p className="cg-mono mb-1.5 text-[11px] text-[color:var(--app-muted)]">
+                                            <p className="cg-mono mb-1.5 text-[12px] text-[color:var(--app-muted)]">
                                                 retrieved {message.sources.length} chunk{message.sources.length === 1 ? "" : "s"}
                                                 {typeof message.latencyMs === "number" ? ` · ${message.latencyMs}ms` : ""}
                                             </p>
                                         ) : null}
 
                                         <div
-                                            className={`rounded-lg border px-4 py-3 text-[13px] leading-6 ${
+                                            className={`rounded-lg border px-4 py-3.5 text-[15px] leading-7 ${
                                                 isUser
-                                                    ? "border-[color:var(--app-accent)] bg-[color:var(--app-accent)] text-[#04120f]"
+                                                    ? "border-[color:var(--app-user)] bg-[color:var(--app-user)] text-[#03202e]"
                                                     : message.isError
                                                       ? "border-[color:var(--app-danger)]/30 bg-[color:var(--app-danger)]/10 text-[color:var(--app-danger)]"
                                                       : "border-[color:var(--app-border)] bg-[color:var(--app-bg)] text-[color:var(--app-text)]"
                                             }`}
                                         >
-                                            <span className="cg-mono mr-1.5 select-none text-[11px] opacity-60">
+                                            <span className="cg-mono mr-1.5 select-none text-[12px] opacity-70">
                                                 {isUser ? "you>" : "agent>"}
                                             </span>
                                             <span className="cg-body">{message.content}</span>
@@ -335,7 +486,7 @@ export default function Home() {
                                                 {message.sources.map((source) => (
                                                     <span
                                                         key={source}
-                                                        className="cg-mono rounded-full border border-[color:var(--app-border)] px-2.5 py-0.5 text-[10px] text-[color:var(--app-muted)]"
+                                                        className="cg-mono rounded-full border border-[color:var(--app-border)] px-2.5 py-0.5 text-[11px] text-[color:var(--app-muted)]"
                                                     >
                                                         {source}
                                                     </span>
@@ -348,16 +499,24 @@ export default function Home() {
 
                             {isThinking ? (
                                 <div className="max-w-[75%] rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-bg)] px-4 py-3">
-                                    <span className="cg-mono text-[12px] text-[color:var(--app-accent)]">
+                                    <span className="cg-mono text-[13px] text-[color:var(--app-accent)]">
                                         $ {TRACE_STEPS[traceIndex]}
+                                    </span>
+                                </div>
+                            ) : null}
+
+                            {isAnalyzingJD ? (
+                                <div className="max-w-[75%] rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-bg)] px-4 py-3">
+                                    <span className="cg-mono text-[13px] text-[color:var(--app-accent)]">
+                                        $ analyzing resume against job description…
                                     </span>
                                 </div>
                             ) : null}
                         </div>
 
                         <div className="border-t border-[color:var(--app-border)] p-3.5 sm:p-4">
-                            <div className="flex items-center gap-2 rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-bg)] px-3.5 py-2.5">
-                                <span className="cg-mono cg-cursor shrink-0 text-[13px] text-[color:var(--app-accent)]">
+                            <div className="flex items-center gap-2 rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-bg)] px-3.5 py-3">
+                                <span className="cg-mono cg-cursor shrink-0 text-[14px] text-[color:var(--app-accent)]">
                                     &gt;
                                 </span>
                                 <input
@@ -371,7 +530,7 @@ export default function Home() {
                                         }
                                     }}
                                     placeholder="what are the top gaps for a backend role?"
-                                    className="cg-mono min-w-0 flex-1 bg-transparent text-[13px] text-[color:var(--app-text)] outline-none placeholder:text-[color:var(--app-muted)]"
+                                    className="cg-mono min-w-0 flex-1 bg-transparent text-[14px] text-[color:var(--app-text)] outline-none placeholder:text-[color:var(--app-muted)]"
                                 />
                                 <button
                                     type="button"
@@ -387,9 +546,9 @@ export default function Home() {
                 </main>
 
                 {/* STATUS BAR */}
-                <footer className="cg-mono relative flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-4 py-2 text-[11px] text-[color:var(--app-muted)] sm:px-8">
+                <footer className="cg-mono relative flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-4 py-2.5 text-[12px] text-[color:var(--app-muted)] sm:px-8">
                     <span className="flex items-center gap-1.5">
-                        <FiWifi className="text-[12px] text-[color:var(--app-accent)]" />
+                        <FiWifi className="text-[13px] text-[color:var(--app-accent)]" />
                         online
                     </span>
                     <span>chunks: {chunkCount}</span>
