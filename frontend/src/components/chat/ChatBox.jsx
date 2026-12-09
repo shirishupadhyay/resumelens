@@ -6,7 +6,7 @@ export default function ChatBox() {
 
             <div className="welcome">
 
-                <h1>Welcome to CareerGPT</h1>
+                <h1>Welcome to Resume Lens</h1>
 
                 <p>
 

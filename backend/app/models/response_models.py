@@ -1,7 +1,9 @@
+from typing import Optional
 from pydantic import BaseModel
 
 
 class UploadResponse(BaseModel):
+    doc_id: str
     filename: str
     pages: int
     characters: int
@@ -13,6 +15,7 @@ class SearchResult(BaseModel):
     score: float
     text: str
     source: str
+    doc_id: Optional[str] = None
 
 
 class QueryResponse(BaseModel):

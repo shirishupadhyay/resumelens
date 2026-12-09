@@ -1,7 +1,6 @@
-# app/services/jd_service.py
-import json
 from app.services.skill_extractor import compute_skill_match
 from app.services.llm_service import llm_service
+from app.services.json_utils import parse_llm_json
 from app.prompts.jd_prompt import JD_MATCH_SYSTEM_PROMPT
 
 
@@ -17,14 +16,11 @@ def run_jd_match(resume_text: str, jd_text: str) -> dict:
         missing_skills=skill_data["missing_skills"],
     )
 
-    # Step 3: call the LLM — same wrapper your chat mode already uses
+    # Step 3: call the LLM
     raw_output = llm_service.generate(prompt)
 
     # Step 4: parse and validate the JSON response
-    try:
-        parsed = json.loads(raw_output)
-    except json.JSONDecodeError as e:
-        raise ValueError(f"LLM returned invalid JSON: {e}\nRaw output: {raw_output[:500]}")
+    parsed = parse_llm_json(raw_output)
 
     # Step 5: never trust the LLM's own arithmetic — override with deterministic values
     parsed["match_score"] = skill_data["match_score"]

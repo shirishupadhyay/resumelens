@@ -7,5 +7,5 @@ router = APIRouter()
 def health():
     return {
         "status": "ok",
-        "service": "CareerGPT"
+        "service": "Resume Lens"
     }

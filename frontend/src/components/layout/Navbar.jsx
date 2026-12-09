@@ -1,48 +1,80 @@
-import { FiMoon, FiSun, FiUpload } from "react-icons/fi";
+import { FiFileText, FiMoon, FiSun, FiUpload } from "react-icons/fi";
 
-export default function Navbar({ isThemeFlipped, onThemeToggle, onUploadClick }) {
+function BrandSparkIcon() {
     return (
-        <header className="relative z-10 border-b border-[color:var(--app-border)] bg-[color:var(--app-surface)] backdrop-blur-2xl">
-            <div className="mx-auto flex h-[76px] w-full max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-                <div className="flex items-center gap-3">
-                    <div className="grid h-10 w-10 place-items-center rounded-2xl bg-[linear-gradient(135deg,#0f766e,#14b8a6)] shadow-[0_10px_30px_rgba(15,118,110,0.24)]">
-                        <span className="text-lg font-black text-white">C</span>
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            className="h-4 w-4 text-[color:var(--app-accent-fg)]"
+            aria-hidden="true"
+        >
+            <path
+                d="M12 2.5V7.5M12 16.5V21.5M2.5 12H7.5M16.5 12H21.5M5.28 5.28L8.82 8.82M15.18 15.18L18.72 18.72M18.72 5.28L15.18 8.82M8.82 15.18L5.28 18.72"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+            />
+        </svg>
+    );
+}
+
+export default function Navbar({
+    isThemeFlipped,
+    onThemeToggle,
+    onUploadClick,
+    indexedFilename,
+    isUploading,
+}) {
+    return (
+        <header className="relative z-10 shrink-0 border-b border-[color:var(--app-border)] bg-[color:var(--app-surface)]/90 backdrop-blur-xl">
+            <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+                <div className="flex min-w-0 items-center gap-3">
+                    <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[color:var(--app-accent)] shadow-sm">
+                        <BrandSparkIcon />
                     </div>
 
-                    <div>
-                        <h1 style={{ fontFamily: "var(--font-heading)" }} className="text-[1rem] font-semibold tracking-tight text-[color:var(--app-text)] sm:text-[1.1rem]">
-                            CareerGPT
-                        </h1>
-                        <p className="text-xs text-[color:var(--app-muted)]">Resume guidance agent</p>
+                    <div className="flex min-w-0 items-baseline gap-2.5">
+                        <span className="font-claude-serif text-[1.18rem] font-medium tracking-tight text-[color:var(--app-text)]">
+                            Resume Lens
+                        </span>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3 sm:gap-4">
+                <div className="flex items-center gap-2 sm:gap-2.5">
+                    {indexedFilename ? (
+                        <div className="font-claude-mono hidden max-w-[210px] items-center gap-1.5 rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface-2)] px-2.5 py-1.5 text-[11.5px] text-[color:var(--app-text)] md:flex">
+                            <span className="rl-led h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--app-success)]" />
+                            <FiFileText className="shrink-0 text-[12px] text-[color:var(--app-muted)]" />
+                            <span className="truncate">{indexedFilename}</span>
+                        </div>
+                    ) : null}
+
                     <button
                         type="button"
                         onClick={onThemeToggle}
                         aria-pressed={isThemeFlipped}
-                        className="inline-flex items-center gap-2 rounded-full border border-[color:var(--app-border)] bg-transparent px-3 py-2 text-sm font-medium text-[color:var(--app-text)] transition hover:bg-[color:var(--app-accent-soft)] sm:px-4"
+                        title={isThemeFlipped ? "Switch to dark theme" : "Switch to light theme"}
+                        className="font-claude-mono inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[color:var(--app-border)] bg-transparent px-2.5 text-[12px] font-medium text-[color:var(--app-muted)] transition hover:border-[color:var(--app-border-strong)] hover:bg-[color:var(--app-surface-2)] hover:text-[color:var(--app-text)]"
                     >
-                        {isThemeFlipped ? <FiSun className="text-base" /> : <FiMoon className="text-base" />}
-                        <span className="hidden sm:inline">Theme</span>
+                        {isThemeFlipped ? (
+                            <FiMoon className="text-[13.5px]" />
+                        ) : (
+                            <FiSun className="text-[13.5px]" />
+                        )}
+                        <span className="hidden sm:inline">{isThemeFlipped ? "Dark" : "Light"}</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={onUploadClick}
-                        className="inline-flex items-center gap-2 rounded-full bg-[color:var(--app-text)] px-4 py-2.5 text-sm font-semibold text-[color:var(--app-bg)] shadow-[0_10px_30px_rgba(0,0,0,0.12)] transition hover:-translate-y-0.5"
+                        disabled={isUploading}
+                        className="font-claude-sans inline-flex h-8.5 items-center gap-1.5 rounded-lg bg-[color:var(--app-accent)] px-3 text-[12.5px] font-medium text-[color:var(--app-accent-fg)] transition hover:bg-[color:var(--app-accent-hover)] disabled:opacity-50"
                     >
-                        <FiUpload className="text-base" />
-                        <span>Upload Resume</span>
+                        <FiUpload className="text-[13px]" />
+                        <span>{isUploading ? "Indexing…" : indexedFilename ? "Replace PDF" : "Upload PDF"}</span>
                     </button>
-
-                    <div className="hidden h-10 w-10 place-items-center rounded-full border border-[color:var(--app-border)] text-sm font-semibold text-[color:var(--app-muted)] sm:grid">
-                        <span>AG</span>
-                    </div>
                 </div>
             </div>
         </header>
     );
-
 }

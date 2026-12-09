@@ -6,9 +6,18 @@ from app.services.llm_service import llm_service
 
 router = APIRouter()
 
+
 @router.post("/chat")
 async def chat(request: QueryRequest):
-    chunks = [] if is_small_talk(request.question) else retrieval_service.retrieve(request.question)
+    chunks = (
+        []
+        if is_small_talk(request.question)
+        else retrieval_service.retrieve(
+            request.question,
+            doc_id=request.doc_id,
+            filename=request.filename,
+        )
+    )
     prompt = build_prompt(request.question, chunks)
     answer = llm_service.generate(prompt)
 
@@ -16,4 +25,5 @@ async def chat(request: QueryRequest):
         "question": request.question,
         "answer": answer,
         "sources": [chunk["source"] for chunk in chunks],
+        "doc_id": chunks[0].get("doc_id") if chunks else request.doc_id,
     }

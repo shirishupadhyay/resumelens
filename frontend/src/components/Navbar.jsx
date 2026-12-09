@@ -10,7 +10,7 @@ export default function Navbar() {
 
                 <h1 className="text-3xl font-bold">
 
-                    CareerGPT
+                    Resume Lens
 
                 </h1>
 

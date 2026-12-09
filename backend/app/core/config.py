@@ -25,9 +25,9 @@ UPLOAD_DIR.mkdir(exist_ok=True)
 # API Metadata
 # -------------------------------------------------------
 
-APP_NAME = "CareerGPT API"
+APP_NAME = "Resume Lens API"
 APP_VERSION = "1.0.0"
-DESCRIPTION = "CareerGPT Backend built with FastAPI."
+DESCRIPTION = "Resume Lens Backend built with FastAPI."
 
 # -------------------------------------------------------
 # Chunking Configuration
@@ -43,21 +43,42 @@ CHUNK_OVERLAP = 50
 EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
 
 # -------------------------------------------------------
-# Hugging Face Configuration
+# LLM Configuration (Groq / Hugging Face)
 # -------------------------------------------------------
 
-LLM_PROVIDER = "huggingface"
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
+GROQ_BASE_URL = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
 
-LLM_API_KEY = os.getenv("HF_API_KEY")
+HF_API_KEY = os.getenv("HF_API_KEY")
+HF_MODEL = os.getenv("HF_MODEL", "Qwen/Qwen2.5-7B-Instruct")
 
-LLM_MODEL = os.getenv(
-    "HF_MODEL",
-    "Qwen/Qwen2.5-7B-Instruct"
-)
+LLM_PROVIDER = os.getenv(
+    "LLM_PROVIDER",
+    "groq" if GROQ_API_KEY else "huggingface",
+).lower()
+
+if LLM_PROVIDER == "groq":
+    LLM_API_KEY = GROQ_API_KEY
+    LLM_MODEL = GROQ_MODEL
+else:
+    LLM_API_KEY = HF_API_KEY
+    LLM_MODEL = HF_MODEL
 # -------------------------------------------------------
-# Qdrant Configuration
+# Qdrant Configuration (local host/port or Qdrant Cloud URL)
 # -------------------------------------------------------
 
-QDRANT_HOST = "localhost"
-QDRANT_PORT = 6333
-COLLECTION_NAME = "career_documents"
+QDRANT_URL = os.getenv("QDRANT_URL")
+QDRANT_API_KEY = os.getenv("QDRANT_API_KEY")
+QDRANT_HOST = os.getenv("QDRANT_HOST", "localhost")
+QDRANT_PORT = int(os.getenv("QDRANT_PORT", "6333"))
+COLLECTION_NAME = os.getenv("QDRANT_COLLECTION", "career_documents")
+
+# -------------------------------------------------------
+# Upload & CORS Configuration
+# -------------------------------------------------------
+
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
+
+_raw_cors = os.getenv("CORS_ORIGINS", "")
+CORS_ORIGINS = [origin.strip() for origin in _raw_cors.split(",") if origin.strip()] or ["*"]

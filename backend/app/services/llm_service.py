@@ -1,34 +1,72 @@
+import httpx
 from huggingface_hub import InferenceClient
 
 from app.core.config import (
+    GROQ_BASE_URL,
     LLM_API_KEY,
-    LLM_MODEL
+    LLM_MODEL,
+    LLM_PROVIDER,
 )
 
 
 class LLMService:
+    """Wrapper around the configured LLM provider (Groq or Hugging Face)."""
 
     def __init__(self):
-
-        self.client = InferenceClient(
-            api_key=LLM_API_KEY
+        self.provider = LLM_PROVIDER
+        self.model = LLM_MODEL
+        self.api_key = LLM_API_KEY
+        self.hf_client = (
+            InferenceClient(api_key=self.api_key)
+            if self.provider == "huggingface"
+            else None
         )
 
-    def generate(self, prompt: str):
+    def generate(self, prompt: str, max_tokens: int = 1024, temperature: float = 0.2) -> str:
+        """Generate a chat completion for a single prompt."""
+        if not self.api_key:
+            raise ValueError(f"Missing API key for LLM_PROVIDER={self.provider!r}.")
 
-        response = self.client.chat_completion(
-            model=LLM_MODEL,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            max_tokens=300,
-            temperature=0.2,
+        messages = [{"role": "user", "content": prompt}]
+
+        if self.provider == "groq":
+            return self._generate_groq(messages, max_tokens=max_tokens, temperature=temperature)
+
+        if self.provider == "huggingface":
+            response = self.hf_client.chat_completion(
+                model=self.model,
+                messages=messages,
+                max_tokens=max_tokens,
+                temperature=temperature,
+            )
+            return response.choices[0].message.content
+
+        raise ValueError(f"Unsupported LLM_PROVIDER: {self.provider!r}")
+
+    def _generate_groq(self, messages: list[dict], max_tokens: int, temperature: float) -> str:
+        """Call Groq's OpenAI-compatible chat completions endpoint."""
+        response = httpx.post(
+            f"{GROQ_BASE_URL.rstrip('/')}/chat/completions",
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": self.model,
+                "messages": messages,
+                "max_tokens": max_tokens,
+                "temperature": temperature,
+            },
+            timeout=60.0,
         )
-
-        return response.choices[0].message.content
+        if not response.is_success:
+            raise httpx.HTTPStatusError(
+                f"Groq API error {response.status_code}: {response.text}",
+                request=response.request,
+                response=response,
+            )
+        data = response.json()
+        return data["choices"][0]["message"]["content"] or ""
 
 
 llm_service = LLMService()
