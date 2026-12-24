@@ -1,8 +1,9 @@
 from pathlib import Path
 
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Request
 
 from app.core.config import MAX_UPLOAD_BYTES, UPLOAD_DIR
+from app.core.rate_limit import limiter
 from app.models.response_models import UploadResponse
 from app.services.ingest_service import ingest_service
 
@@ -10,7 +11,8 @@ router = APIRouter()
 
 
 @router.post("/upload", response_model=UploadResponse)
-async def upload_pdf(file: UploadFile = File(...)):
+@limiter.limit("5/minute")
+async def upload_pdf(request: Request, file: UploadFile = File(...)):
     safe_filename = Path(file.filename or "").name
     if not safe_filename or Path(safe_filename).suffix.lower() != ".pdf":
         raise HTTPException(
@@ -50,13 +52,14 @@ async def upload_pdf(file: UploadFile = File(...)):
             filename=safe_filename,
         )
     except ValueError as exc:
-        file_path.unlink(missing_ok=True)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
-        file_path.unlink(missing_ok=True)
         raise HTTPException(
             status_code=400,
             detail=f"Could not read PDF file: {exc}",
         ) from exc
+    finally:
+        # Never retain raw resume PDFs on disk after ingestion
+        file_path.unlink(missing_ok=True)
 
     return UploadResponse(**response)

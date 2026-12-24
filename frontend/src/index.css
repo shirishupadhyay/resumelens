@@ -6,61 +6,61 @@
         --font-serif: "Newsreader", Georgia, Cambria, "Times New Roman", serif;
         --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-        /* Light mode — Claude warm parchment */
-        --app-bg: #faf9f5;
+        /* Light mode — Crisp Slate & Cobalt */
+        --app-bg: #f8fafc;
         --app-surface: #ffffff;
-        --app-surface-2: #f3f1ea;
-        --app-surface-hover: #ece9df;
-        --app-border: #e5e2d8;
-        --app-border-strong: #d2cec2;
-        --app-text: #191816;
-        --app-muted: #6b675e;
-        --app-muted-2: #8c877c;
+        --app-surface-2: #f1f5f9;
+        --app-surface-hover: #e2e8f0;
+        --app-border: #e2e8f0;
+        --app-border-strong: #cbd5e1;
+        --app-text: #0f172a;
+        --app-muted: #475569;
+        --app-muted-2: #64748b;
 
-        /* Anthropic terracotta accent */
-        --app-accent: #c96442;
-        --app-accent-hover: #b55535;
+        /* Cobalt blue accent */
+        --app-accent: #2563eb;
+        --app-accent-hover: #1d4ed8;
         --app-accent-fg: #ffffff;
-        --app-accent-soft: rgba(201, 100, 66, 0.09);
+        --app-accent-soft: rgba(37, 99, 235, 0.08);
 
-        --app-user-bg: #f3f1ea;
-        --app-user-border: #dedad0;
+        --app-user-bg: #eff6ff;
+        --app-user-border: #bfdbfe;
 
-        --app-success: #1f7a4c;
-        --app-success-soft: rgba(31, 122, 76, 0.09);
-        --app-warning: #a6670c;
-        --app-warning-soft: rgba(166, 103, 12, 0.1);
-        --app-danger: #bf3b32;
-        --app-danger-soft: rgba(191, 59, 50, 0.09);
+        --app-success: #15803d;
+        --app-success-soft: rgba(21, 128, 61, 0.09);
+        --app-warning: #b45309;
+        --app-warning-soft: rgba(180, 83, 9, 0.1);
+        --app-danger: #dc2626;
+        --app-danger-soft: rgba(220, 38, 38, 0.09);
     }
 
     :root[data-theme="dark"] {
-        /* Dark mode — Claude Code warm obsidian */
-        --app-bg: #141413;
-        --app-surface: #1b1a18;
-        --app-surface-2: #24221f;
-        --app-surface-hover: #2c2a26;
-        --app-border: #2e2c28;
-        --app-border-strong: #3f3c36;
-        --app-text: #eceae4;
-        --app-muted: #9b968c;
-        --app-muted-2: #757067;
+        /* Dark mode — Midnight Slate & Cobalt */
+        --app-bg: #0b1120;
+        --app-surface: #111827;
+        --app-surface-2: #1a2335;
+        --app-surface-hover: #222d44;
+        --app-border: #1e293b;
+        --app-border-strong: #334155;
+        --app-text: #f1f5f9;
+        --app-muted: #94a3b8;
+        --app-muted-2: #64748b;
 
-        /* Anthropic terracotta / clay coral */
-        --app-accent: #d97757;
-        --app-accent-hover: #e28668;
-        --app-accent-fg: #141413;
-        --app-accent-soft: rgba(217, 119, 87, 0.12);
+        /* Crisp blue accent */
+        --app-accent: #60a5fa;
+        --app-accent-hover: #93c5fd;
+        --app-accent-fg: #0b1120;
+        --app-accent-soft: rgba(96, 165, 250, 0.13);
 
-        --app-user-bg: #24221f;
-        --app-user-border: #36332d;
+        --app-user-bg: #162238;
+        --app-user-border: #253858;
 
-        --app-success: #6fcf97;
-        --app-success-soft: rgba(111, 207, 151, 0.11);
-        --app-warning: #e6b450;
-        --app-warning-soft: rgba(230, 180, 80, 0.11);
-        --app-danger: #e87070;
-        --app-danger-soft: rgba(232, 112, 112, 0.11);
+        --app-success: #34d399;
+        --app-success-soft: rgba(52, 211, 153, 0.12);
+        --app-warning: #fbbf24;
+        --app-warning-soft: rgba(251, 191, 36, 0.12);
+        --app-danger: #f87171;
+        --app-danger-soft: rgba(248, 113, 113, 0.12);
     }
 
     * {

@@ -7,6 +7,7 @@ from app.core.config import (
     LLM_MODEL,
     LLM_PROVIDER,
 )
+from app.core.rate_limit import daily_llm_quota
 
 
 class LLMService:
@@ -26,6 +27,8 @@ class LLMService:
         """Generate a chat completion for a single prompt."""
         if not self.api_key:
             raise ValueError(f"Missing API key for LLM_PROVIDER={self.provider!r}.")
+
+        daily_llm_quota.check_and_increment()
 
         messages = [{"role": "user", "content": prompt}]
 
@@ -61,7 +64,7 @@ class LLMService:
         )
         if not response.is_success:
             raise httpx.HTTPStatusError(
-                f"Groq API error {response.status_code}: {response.text}",
+                f"Groq API error {response.status_code}",
                 request=response.request,
                 response=response,
             )

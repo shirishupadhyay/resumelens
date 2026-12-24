@@ -13,7 +13,6 @@ class IngestService:
         pdf_path: str,
         filename: str,
     ):
-        print("Step 1: Extracting text")
         text, pages = extract_text(pdf_path)
 
         if not text or not text.strip():
@@ -30,23 +29,19 @@ class IngestService:
         doc_id = str(uuid4())
         save_document_text(filename, text, doc_id=doc_id)
 
-        print(f"Step 2: Chunking ({len(chunks)} chunks)")
-        print("Step 3: Generating embeddings")
         embeddings = embedding_service.embed_chunks(chunks)
 
-        print("Step 4: Creating collection & payload indexes")
         qdrant_service.create_collection(
             embedding_service.embedding_dimension()
         )
-
-        print("Step 5: Inserting vectors")
+        qdrant_service.cleanup_expired_documents()
         qdrant_service.insert_document(
             embeddings,
             chunks,
             filename,
             doc_id=doc_id,
+            full_text=text,
         )
-        print("Done!")
         return {
             "doc_id": doc_id,
             "filename": filename,

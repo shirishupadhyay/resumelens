@@ -22,6 +22,19 @@ UPLOAD_DIR = BASE_DIR / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 
 # -------------------------------------------------------
+# Environment & Security Mode
+# -------------------------------------------------------
+
+APP_ENV = os.getenv("APP_ENV", "development").lower()
+IS_PRODUCTION = APP_ENV == "production"
+
+_raw_latest_fallback = os.getenv("ALLOW_LATEST_FALLBACK")
+if _raw_latest_fallback is None:
+    ALLOW_LATEST_FALLBACK = not IS_PRODUCTION
+else:
+    ALLOW_LATEST_FALLBACK = _raw_latest_fallback.strip().lower() == "true"
+
+# -------------------------------------------------------
 # API Metadata
 # -------------------------------------------------------
 
@@ -64,6 +77,7 @@ if LLM_PROVIDER == "groq":
 else:
     LLM_API_KEY = HF_API_KEY
     LLM_MODEL = HF_MODEL
+
 # -------------------------------------------------------
 # Qdrant Configuration (local host/port or Qdrant Cloud URL)
 # -------------------------------------------------------
@@ -75,10 +89,14 @@ QDRANT_PORT = int(os.getenv("QDRANT_PORT", "6333"))
 COLLECTION_NAME = os.getenv("QDRANT_COLLECTION", "career_documents")
 
 # -------------------------------------------------------
-# Upload & CORS Configuration
+# Upload, Privacy TTL, Rate Limiting & CORS Configuration
 # -------------------------------------------------------
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
+DOC_TTL_HOURS = float(os.getenv("DOC_TTL_HOURS", "24"))
+DOC_TTL_SECONDS = DOC_TTL_HOURS * 3600
+
+DAILY_LLM_CAP = int(os.getenv("DAILY_LLM_CAP", "500"))
 
 _raw_cors = os.getenv("CORS_ORIGINS", "")
 CORS_ORIGINS = [origin.strip() for origin in _raw_cors.split(",") if origin.strip()] or ["*"]

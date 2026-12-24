@@ -20,6 +20,31 @@ const api = axios.create({
     baseURL: resolveApiBaseUrl(),
 });
 
+export function extractErrorMessage(err, fallback) {
+    if (err?.response?.status === 429) {
+        return (
+            err?.response?.data?.detail ||
+            "Rate limit or daily AI quota reached. Please wait a minute and try again."
+        );
+    }
+    return err?.response?.data?.detail || fallback;
+}
+
+export async function checkHealth(signal) {
+    const { data } = await api.get("/health", { signal, timeout: 45000 });
+    return data;
+}
+
+export async function getDocumentStatus(docId) {
+    const { data } = await api.get(`/document/${encodeURIComponent(docId)}`);
+    return data;
+}
+
+export async function deleteDocument(docId) {
+    const { data } = await api.delete(`/document/${encodeURIComponent(docId)}`);
+    return data;
+}
+
 export async function uploadResume(file) {
     const formData = new FormData();
     formData.append("file", file);

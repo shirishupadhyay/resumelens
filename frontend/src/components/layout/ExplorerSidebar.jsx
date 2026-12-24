@@ -2,18 +2,21 @@ import { useState } from "react";
 import {
     FiArrowRight,
     FiCheckCircle,
-    FiCpu,
     FiFileText,
+    FiShield,
     FiTarget,
+    FiTrash2,
     FiUploadCloud,
     FiX,
+    FiZap,
 } from "react-icons/fi";
 
 export default function ExplorerSidebar({
-    resumeFile,
+    indexedFilename,
     chunkCount,
     uploadStatus,
     isUploading,
+    isDeleting,
     isIndexed,
     jdText,
     onJdTextChange,
@@ -22,6 +25,8 @@ export default function ExplorerSidebar({
     isImproving,
     onImproveResume,
     onUploadClick,
+    onTrySample,
+    onDeleteData,
     onFileDrop,
     errorMessage,
     onDismissError,
@@ -68,33 +73,45 @@ export default function ExplorerSidebar({
             </div>
 
             {/* Drag & drop / upload box */}
-            <button
-                type="button"
-                onClick={onUploadClick}
-                onDragEnter={handleDragOver}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                disabled={isUploading}
-                className={`group flex items-center gap-3 rounded-xl border border-dashed px-3.5 py-3 text-left transition disabled:opacity-60 ${
-                    isDragging
-                        ? "border-[color:var(--app-accent)] bg-[color:var(--app-accent-soft)]"
-                        : "border-[color:var(--app-border-strong)] bg-[color:var(--app-surface-2)]/70 hover:border-[color:var(--app-accent)] hover:bg-[color:var(--app-accent-soft)]"
-                }`}
-            >
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[color:var(--app-accent)] text-[color:var(--app-accent-fg)] shadow-xs transition group-hover:scale-[1.03]">
-                    <FiUploadCloud className="text-[16px]" />
-                </div>
-                <div className="min-w-0 flex-1">
-                    <p className="font-claude-mono text-[12.5px] font-medium text-[color:var(--app-text)]">
-                        {isUploading ? "indexing pdf…" : isDragging ? "drop pdf here" : isIndexed ? "replace resume.pdf" : "+ add resume.pdf"}
-                    </p>
-                    <p className="font-claude-sans mt-0.5 truncate text-[12px] text-[color:var(--app-muted)]">
-                        PDF only · max 5 MB
-                    </p>
-                </div>
-                <FiArrowRight className="shrink-0 text-sm text-[color:var(--app-muted)] transition group-hover:translate-x-0.5 group-hover:text-[color:var(--app-accent)]" />
-            </button>
+            <div className="space-y-2">
+                <button
+                    type="button"
+                    onClick={onUploadClick}
+                    onDragEnter={handleDragOver}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                    disabled={isUploading}
+                    className={`group flex w-full items-center gap-3 rounded-xl border border-dashed px-3.5 py-3 text-left transition disabled:opacity-60 ${
+                        isDragging
+                            ? "border-[color:var(--app-accent)] bg-[color:var(--app-accent-soft)]"
+                            : "border-[color:var(--app-border-strong)] bg-[color:var(--app-surface-2)]/70 hover:border-[color:var(--app-accent)] hover:bg-[color:var(--app-accent-soft)]"
+                    }`}
+                >
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[color:var(--app-accent)] text-[color:var(--app-accent-fg)] shadow-xs transition group-hover:scale-[1.03]">
+                        <FiUploadCloud className="text-[16px]" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                        <p className="font-claude-mono text-[12.5px] font-medium text-[color:var(--app-text)]">
+                            {isUploading ? "indexing pdf…" : isDragging ? "drop pdf here" : isIndexed ? "replace resume.pdf" : "+ add resume.pdf"}
+                        </p>
+                        <p className="font-claude-sans mt-0.5 truncate text-[12px] text-[color:var(--app-muted)]">
+                            PDF only · max 5 MB
+                        </p>
+                    </div>
+                    <FiArrowRight className="shrink-0 text-sm text-[color:var(--app-muted)] transition group-hover:translate-x-0.5 group-hover:text-[color:var(--app-accent)]" />
+                </button>
+
+                <button
+                    type="button"
+                    onClick={onTrySample}
+                    disabled={isUploading}
+                    className="font-claude-mono flex w-full items-center justify-center gap-1.5 rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/70 px-3 py-1.5 text-[11.5px] font-medium text-[color:var(--app-muted)] transition hover:border-[color:var(--app-accent)]/60 hover:bg-[color:var(--app-accent-soft)] hover:text-[color:var(--app-text)] disabled:opacity-50"
+                >
+                    <FiZap className="text-[12px] text-[color:var(--app-accent)]" />
+                    <span>try with a sample resume</span>
+                </button>
+            </div>
 
             {/* Indexed file status */}
             <div className="rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/60 p-3">
@@ -117,22 +134,36 @@ export default function ExplorerSidebar({
                     />
                     <FiFileText className="shrink-0 text-[13.5px] text-[color:var(--app-muted)]" />
                     <span className="font-claude-mono truncate text-[12.5px] text-[color:var(--app-text)]">
-                        {resumeFile?.name ?? "no_resume_loaded.pdf"}
+                        {indexedFilename ?? "no_resume_loaded.pdf"}
                     </span>
                 </div>
                 <p className="font-claude-mono mt-1.5 truncate text-[11px] text-[color:var(--app-muted)]">
                     {uploadStatus}
                 </p>
 
-                <button
-                    type="button"
-                    onClick={onImproveResume}
-                    disabled={isImproving || !isIndexed}
-                    className="font-claude-mono mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg border border-[color:var(--app-border-strong)] bg-[color:var(--app-surface)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--app-text)] transition hover:border-[color:var(--app-accent)] hover:bg-[color:var(--app-accent-soft)] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                    <FiCheckCircle className="text-[13px] text-[color:var(--app-accent)]" />
-                    <span>{isImproving ? "reviewing resume…" : "review & score resume"}</span>
-                </button>
+                <div className="mt-2.5 flex flex-col gap-1.5">
+                    <button
+                        type="button"
+                        onClick={onImproveResume}
+                        disabled={isImproving || !isIndexed}
+                        className="font-claude-mono flex w-full items-center justify-center gap-2 rounded-lg border border-[color:var(--app-border-strong)] bg-[color:var(--app-surface)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--app-text)] transition hover:border-[color:var(--app-accent)] hover:bg-[color:var(--app-accent-soft)] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                        <FiCheckCircle className="text-[13px] text-[color:var(--app-accent)]" />
+                        <span>{isImproving ? "reviewing resume…" : "review & score resume"}</span>
+                    </button>
+
+                    {isIndexed ? (
+                        <button
+                            type="button"
+                            onClick={onDeleteData}
+                            disabled={isDeleting || isUploading}
+                            className="font-claude-mono flex w-full items-center justify-center gap-1.5 rounded-lg border border-[color:var(--app-danger)]/30 bg-[color:var(--app-danger-soft)] px-3 py-1.5 text-[11.5px] font-medium text-[color:var(--app-danger)] transition hover:border-[color:var(--app-danger)]/60 disabled:opacity-40"
+                        >
+                            <FiTrash2 className="text-[12px]" />
+                            <span>{isDeleting ? "deleting…" : "delete my data"}</span>
+                        </button>
+                    ) : null}
+                </div>
             </div>
 
             {/* JD Match */}
@@ -178,19 +209,17 @@ export default function ExplorerSidebar({
                 ) : null}
             </div>
 
-            {/* Pipeline metadata */}
-            <div className="mt-auto space-y-2 rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/40 p-3">
-                <p className="font-claude-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-[color:var(--app-muted)]">
-                    pipeline
+            {/* Privacy & retention note */}
+            <div className="mt-auto space-y-1.5 rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/40 p-3">
+                <div className="flex items-center gap-1.5">
+                    <FiShield className="shrink-0 text-[12.5px] text-[color:var(--app-accent)]" />
+                    <p className="font-claude-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-[color:var(--app-muted)]">
+                        privacy &amp; session
+                    </p>
+                </div>
+                <p className="font-claude-sans text-[11.5px] leading-relaxed text-[color:var(--app-muted)]">
+                    Each upload gets a private <code className="font-claude-mono text-[10.5px]">doc_id</code> stored in your browser. Vectors auto-expire from Qdrant after 24h (or anytime via Delete). Prompts and resume text are sent to the configured LLM (Groq/HF) to generate answers.
                 </p>
-                <div className="flex items-center gap-2 text-[12px] text-[color:var(--app-muted)]">
-                    <FiCpu className="shrink-0 text-[13px] text-[color:var(--app-accent)]" />
-                    <span className="font-claude-mono truncate">vector search + grounded llm</span>
-                </div>
-                <div className="flex items-center gap-2 text-[12px] text-[color:var(--app-muted)]">
-                    <FiCheckCircle className="shrink-0 text-[13px] text-[color:var(--app-accent)]" />
-                    <span className="font-claude-mono truncate">deterministic skill overlap</span>
-                </div>
             </div>
 
             {errorMessage ? (

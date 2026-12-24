@@ -41,6 +41,7 @@ def build_prompt(question: str, retrieved_chunks: list) -> str:
         # kb_context left empty here unless you're separately retrieving
         # best-practice guidance chunks — pass that in if you have it.
         return IMPROVE_SYSTEM_PROMPT.format(
+            rubric_context="Not precomputed in chat mode.",
             resume_context=context,
             kb_context=""
         )
