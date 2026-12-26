@@ -1,5 +1,7 @@
 from fastapi import APIRouter
 
+from app.core.config import APP_ENV, LLM_PROVIDER
+
 router = APIRouter()
 
 
@@ -7,5 +9,7 @@ router = APIRouter()
 def health():
     return {
         "status": "ok",
-        "service": "Resume Lens"
+        "service": "Resume Lens",
+        "env": APP_ENV,
+        "llm_provider": LLM_PROVIDER,
     }
