@@ -8,7 +8,7 @@ from app.core.document_store import (
     get_latest_doc_id,
     get_latest_filename,
 )
-from app.core.rate_limit import limiter
+from app.core.rate_limit import DailyQuotaExceededError, limiter
 from app.services.improve_service import run_resume_improve
 
 router = APIRouter()
@@ -53,7 +53,9 @@ async def improve_resume(
 
     try:
         result = run_resume_improve(resume_text)
-    except ValueError as exc:
+    except DailyQuotaExceededError:
+        raise
+    except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     result["doc_id"] = target_doc_id

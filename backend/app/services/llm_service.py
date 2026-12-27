@@ -63,8 +63,13 @@ class LLMService:
             timeout=60.0,
         )
         if not response.is_success:
+            err_msg = response.text[:300]
+            try:
+                err_msg = response.json().get("error", {}).get("message") or err_msg
+            except Exception:
+                pass
             raise httpx.HTTPStatusError(
-                f"Groq API error {response.status_code}",
+                f"Groq API error {response.status_code}: {err_msg}",
                 request=response.request,
                 response=response,
             )

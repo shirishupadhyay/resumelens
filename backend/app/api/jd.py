@@ -8,7 +8,7 @@ from app.core.document_store import (
     get_latest_doc_id,
     get_latest_filename,
 )
-from app.core.rate_limit import limiter
+from app.core.rate_limit import DailyQuotaExceededError, limiter
 from app.services.jd_service import run_jd_match
 
 router = APIRouter()
@@ -50,7 +50,9 @@ async def analyze_jd(request: Request, payload: JDRequest):
         )
     try:
         result = run_jd_match(resume_text, payload.jd_text)
-    except ValueError as exc:
+    except DailyQuotaExceededError:
+        raise
+    except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     return result
