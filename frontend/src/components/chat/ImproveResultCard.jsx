@@ -64,15 +64,15 @@ export default function ImproveResultCard({ data }) {
     }
 
     return (
-        <div className="max-w-[96%] rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/85 p-4 sm:max-w-[88%]">
+        <div className="max-w-[96%] rounded-2xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-4 shadow-2xs sm:max-w-[88%]">
             <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                    <FiCheckCircle className="text-[14px] text-[color:var(--app-accent)]" />
-                    <span className="font-claude-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[color:var(--app-muted)]">
-                        resume review
+                    <FiCheckCircle className="text-[15px] text-[color:var(--app-accent)]" />
+                    <span className="text-[13px] font-semibold text-[color:var(--app-text)]">
+                        Resume Review
                     </span>
                 </div>
-                <span className={`font-claude-mono text-xl font-bold tabular-nums ${scoreTone}`}>
+                <span className={`font-num text-xl font-bold ${scoreTone}`}>
                     {clampedScore}/100
                 </span>
             </div>
@@ -85,7 +85,7 @@ export default function ImproveResultCard({ data }) {
             </div>
 
             {Array.isArray(score_breakdown) && score_breakdown.length > 0 ? (
-                <div className="mt-3.5 grid gap-2 sm:grid-cols-2">
+                <div className="mt-3.5 grid gap-2.5 sm:grid-cols-2">
                     {score_breakdown.map((item) => {
                         const max = Math.max(1, Number(item.max) || 25);
                         const val = Math.max(0, Math.min(max, Number(item.score) || 0));
@@ -93,14 +93,14 @@ export default function ImproveResultCard({ data }) {
                         return (
                             <div
                                 key={item.key || item.label}
-                                className="rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-3 py-2.5"
+                                className="rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/50 px-3 py-2.5"
                             >
                                 <div className="flex items-center justify-between gap-2">
-                                    <span className="font-claude-mono text-[11px] font-medium text-[color:var(--app-text)]">
+                                    <span className="text-xs font-medium text-[color:var(--app-text)]">
                                         {item.label}
                                     </span>
                                     <span
-                                        className={`font-claude-mono text-[11.5px] font-semibold tabular-nums ${getScoreTextTone(pct)}`}
+                                        className={`font-num text-xs font-semibold ${getScoreTextTone(pct)}`}
                                     >
                                         {val}/{max}
                                     </span>
@@ -112,7 +112,7 @@ export default function ImproveResultCard({ data }) {
                                     />
                                 </div>
                                 {item.note ? (
-                                    <p className="font-claude-sans mt-1.5 text-[11.5px] leading-snug text-[color:var(--app-muted)]">
+                                    <p className="mt-1.5 text-[11.5px] leading-snug text-[color:var(--app-muted)]">
                                         {item.note}
                                     </p>
                                 ) : null}
@@ -123,18 +123,18 @@ export default function ImproveResultCard({ data }) {
             ) : null}
 
             {missingItems.length > 0 ? (
-                <div className="mt-3.5 rounded-lg border border-[color:var(--app-danger)]/30 bg-[color:var(--app-danger-soft)] px-3 py-2.5">
+                <div className="mt-3.5 rounded-xl border border-[color:var(--app-danger)]/25 bg-[color:var(--app-danger-soft)] px-3.5 py-2.5">
                     <div className="flex items-center gap-1.5">
-                        <FiAlertCircle className="shrink-0 text-[13px] text-[color:var(--app-danger)]" />
-                        <span className="font-claude-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[color:var(--app-danger)]">
-                            missing / detected blockers
+                        <FiAlertCircle className="shrink-0 text-[13.5px] text-[color:var(--app-danger)]" />
+                        <span className="text-xs font-semibold text-[color:var(--app-danger)]">
+                            Missing or flagged items
                         </span>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                         {missingItems.map((label) => (
                             <span
                                 key={label}
-                                className="font-claude-mono rounded-md border border-[color:var(--app-danger)]/30 bg-[color:var(--app-surface)] px-2 py-0.5 text-[11px] text-[color:var(--app-danger)]"
+                                className="rounded-full border border-[color:var(--app-danger)]/25 bg-[color:var(--app-surface)] px-2.5 py-0.5 text-[11.5px] font-medium text-[color:var(--app-danger)]"
                             >
                                 {label}
                             </span>
@@ -151,38 +151,38 @@ export default function ImproveResultCard({ data }) {
 
             {suggestions.length > 0 ? (
                 <div className="mt-4 space-y-2.5 border-t border-[color:var(--app-border)] pt-3.5">
-                    <p className="font-claude-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-[color:var(--app-muted)]">
-                        action items ({suggestions.length})
+                    <p className="text-xs font-semibold text-[color:var(--app-muted)]">
+                        Suggestions ({suggestions.length})
                     </p>
                     {suggestions.map((item, index) => {
                         const badge = resolveCategory(item);
                         return (
                             <div
                                 key={`${item.section ?? "sec"}-${index}`}
-                                className="rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-3 text-[13px]"
+                                className="rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/50 p-3.5 text-[13px]"
                             >
                                 <div className="mb-1.5 flex items-center justify-between gap-2">
-                                    <span className="font-claude-mono text-[11.5px] font-medium text-[color:var(--app-text)]">
+                                    <span className="text-xs font-semibold text-[color:var(--app-text)]">
                                         {item.section || "General"}
                                     </span>
                                     <span
-                                        className={`font-claude-mono rounded-md border px-2 py-0.5 text-[10.5px] font-medium ${badge.badgeClass}`}
+                                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${badge.badgeClass}`}
                                     >
                                         {badge.label}
                                     </span>
                                 </div>
                                 {item.issue ? (
-                                    <p className="font-claude-sans text-[12.5px] text-[color:var(--app-muted)]">
-                                        <span className="font-claude-mono mr-1.5 text-[11px] font-medium text-[color:var(--app-text)]">
-                                            Finding:
+                                    <p className="text-[13px] text-[color:var(--app-muted)]">
+                                        <span className="font-semibold text-[color:var(--app-text)]">
+                                            Finding:{" "}
                                         </span>
                                         {item.issue}
                                     </p>
                                 ) : null}
                                 {item.suggestion ? (
-                                    <p className="font-claude-sans mt-1.5 text-[13px] leading-relaxed text-[color:var(--app-text)]">
-                                        <span className="font-claude-mono mr-1.5 text-[11px] font-medium text-[color:var(--app-accent)]">
-                                            Fix:
+                                    <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--app-text)]">
+                                        <span className="font-semibold text-[color:var(--app-accent)]">
+                                            Fix:{" "}
                                         </span>
                                         {item.suggestion}
                                     </p>

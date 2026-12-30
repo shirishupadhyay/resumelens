@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FiLoader, FiRotateCcw, FiTerminal } from "react-icons/fi";
+import { FiLoader, FiMessageSquare, FiRotateCcw } from "react-icons/fi";
 
 import ChatInput from "../components/chat/ChatInput";
 import Message from "../components/chat/Message";
@@ -22,13 +22,6 @@ const STORAGE_DOC_ID_KEY = "resumelens-doc-id";
 const STORAGE_FILENAME_KEY = "resumelens-filename";
 const STORAGE_CHUNKS_KEY = "resumelens-chunks";
 
-const TRACE_STEPS = [
-    "embedding query…",
-    "searching resume index…",
-    "ranking chunks…",
-    "composing grounded response…",
-];
-
 const STARTER_PROMPTS = [
     "Summarize my strongest technical experience",
     "What gaps show up for a senior backend role?",
@@ -40,7 +33,7 @@ const INITIAL_MESSAGES = [
         id: "welcome",
         role: "assistant",
         content:
-            "Upload a PDF resume on the left (or click **Try with a sample resume**), then ask a direct question. Every reply is grounded in the chunks retrieved from your document.",
+            "Upload your PDF resume on the left (or click **Or try with a sample resume**), then ask any question about your experience, role fit, or wording.",
     },
 ];
 
@@ -63,18 +56,15 @@ export default function Home() {
     });
     const [uploadStatus, setUploadStatus] = useState(() => {
         const savedId = localStorage.getItem(STORAGE_DOC_ID_KEY);
-        const savedChunks = Number(localStorage.getItem(STORAGE_CHUNKS_KEY)) || 0;
-        return savedId ? `restored session · ${savedChunks} chunks` : "waiting for a PDF";
+        return savedId ? "Restored from your previous session" : "";
     });
     const [isUploading, setIsUploading] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [isThinking, setIsThinking] = useState(false);
-    const [traceIndex, setTraceIndex] = useState(0);
-    const [lastLatencyMs, setLastLatencyMs] = useState(null);
     const [errorMessage, setErrorMessage] = useState("");
     const [serverState, setServerState] = useState("checking"); // checking | waking | online | offline
-    const [isThemeFlipped, setIsThemeFlipped] = useState(
-        () => localStorage.getItem("resume-lens-theme") === "light",
+    const [isDarkTheme, setIsDarkTheme] = useState(
+        () => localStorage.getItem("resume-lens-theme") === "dark",
     );
 
     const [jdText, setJdText] = useState("");
@@ -88,10 +78,10 @@ export default function Home() {
     const hasUserConversation = messages.some((message) => message.role === "user");
 
     useEffect(() => {
-        const theme = isThemeFlipped ? "light" : "dark";
+        const theme = isDarkTheme ? "dark" : "light";
         document.documentElement.dataset.theme = theme;
         localStorage.setItem("resume-lens-theme", theme);
-    }, [isThemeFlipped]);
+    }, [isDarkTheme]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -111,13 +101,13 @@ export default function Home() {
                         setDocId(meta.doc_id);
                         setIndexedFilename(meta.filename);
                         setChunkCount(meta.chunks ?? 0);
-                        setUploadStatus(`indexed · ${meta.chunks ?? 0} chunks ready`);
+                        setUploadStatus("Ready for questions and reviews");
                     } catch {
                         clearStoredSession();
                         setDocId(null);
                         setIndexedFilename(null);
                         setChunkCount(0);
-                        setUploadStatus("previous session expired — upload a PDF");
+                        setUploadStatus("Previous session expired");
                     }
                 }
             })
@@ -133,17 +123,6 @@ export default function Home() {
             controller.abort();
         };
     }, []);
-
-    useEffect(() => {
-        if (!isThinking) {
-            setTraceIndex(0);
-            return undefined;
-        }
-        const interval = setInterval(() => {
-            setTraceIndex((current) => (current + 1) % TRACE_STEPS.length);
-        }, 650);
-        return () => clearInterval(interval);
-    }, [isThinking]);
 
     useEffect(() => {
         scrollRef.current?.scrollTo({
@@ -181,7 +160,7 @@ export default function Home() {
             setDocId(nextDocId);
             setIndexedFilename(nextFilename);
             setChunkCount(nextChunks);
-            setUploadStatus(`indexed · ${nextChunks} chunks ready`);
+            setUploadStatus("Ready for questions and reviews");
             setServerState("online");
 
             if (nextDocId) {
@@ -197,17 +176,17 @@ export default function Home() {
                 {
                     id: `upload-${Date.now()}`,
                     role: "assistant",
-                    content: `Indexed **${nextFilename}** (${nextChunks} chunks). Ask about role fit, skill gaps, or how to sharpen a project — or paste a job description in the sidebar to run a deterministic match.`,
+                    content: `Uploaded **${nextFilename}**. You can ask questions about your experience, click **Score & Review**, or paste a job description to check your match.`,
                 },
             ]);
         } catch (uploadError) {
             setErrorMessage(
                 extractErrorMessage(
                     uploadError,
-                    "Upload failed. Check that the backend and Qdrant are running.",
+                    "Upload failed. Please check that the server is running and try again.",
                 ),
             );
-            setUploadStatus("upload failed");
+            setUploadStatus("Upload failed");
         } finally {
             setIsUploading(false);
         }
@@ -248,13 +227,13 @@ export default function Home() {
             setIndexedFilename(null);
             setChunkCount(0);
             setJdText("");
-            setUploadStatus("data deleted · waiting for a PDF");
+            setUploadStatus("Resume data removed");
             setMessages((current) => [
                 ...current,
                 {
                     id: `deleted-${Date.now()}`,
                     role: "assistant",
-                    content: "Deleted your resume vectors and cleared this browser session.",
+                    content: "Removed your resume data and cleared this session.",
                 },
             ]);
         } catch (deleteError) {
@@ -277,12 +256,9 @@ export default function Home() {
             { id: `user-${Date.now()}`, role: "user", content: trimmedQuestion },
         ]);
         setIsThinking(true);
-        const startedAt = performance.now();
 
         try {
             const response = await sendCareerQuestion(trimmedQuestion, docId, indexedFilename);
-            const elapsed = Math.round(performance.now() - startedAt);
-            setLastLatencyMs(elapsed);
 
             setMessages((current) => [
                 ...current,
@@ -291,7 +267,6 @@ export default function Home() {
                     role: "assistant",
                     content: response.answer,
                     sources: response.sources ?? [],
-                    latencyMs: elapsed,
                 },
             ]);
         } catch (chatError) {
@@ -302,7 +277,7 @@ export default function Home() {
                     role: "assistant",
                     content: extractErrorMessage(
                         chatError,
-                        "Couldn't reach the backend agent. Try again in a moment.",
+                        "Something went wrong reaching the server. Please try again.",
                     ),
                     isError: true,
                 },
@@ -328,7 +303,7 @@ export default function Home() {
             {
                 id: `user-jd-${Date.now()}`,
                 role: "user",
-                content: "Analyze my resume against this job description.",
+                content: "Check how well my resume matches this job description.",
             },
         ]);
 
@@ -363,7 +338,7 @@ export default function Home() {
         if (isImproving) return;
 
         if (!docId && !indexedFilename) {
-            setErrorMessage("Upload a resume before running a structured review.");
+            setErrorMessage("Upload a resume before running a review.");
             return;
         }
 
@@ -374,7 +349,7 @@ export default function Home() {
             {
                 id: `user-improve-${Date.now()}`,
                 role: "user",
-                content: "Review my resume and suggest prioritized improvements.",
+                content: "Review and score my resume.",
             },
         ]);
 
@@ -406,44 +381,36 @@ export default function Home() {
 
     const handleClearChat = () => {
         setMessages(INITIAL_MESSAGES);
-        setLastLatencyMs(null);
     };
 
-    const consoleStatus = isThinking
-        ? "thinking"
+    const loadingText = isThinking
+        ? "Reading your resume…"
         : isAnalyzingJD
-          ? "analyzing jd"
+          ? "Comparing resume and job description…"
           : isImproving
-            ? "reviewing"
-            : isUploading
-              ? "indexing"
-              : serverState === "waking"
-                ? "waking server"
-                : "ready";
+            ? "Scoring and reviewing your resume…"
+            : null;
 
     return (
-        <div className="relative flex min-h-screen flex-col bg-[color:var(--app-bg)] text-[color:var(--app-text)] lg:h-screen lg:overflow-hidden">
-            {/* Subtle radial glow behind workspace */}
-            <div className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,var(--app-accent-soft),transparent_70%)] opacity-75" />
-
+        <div className="flex min-h-screen flex-col bg-[color:var(--app-bg)] text-[color:var(--app-text)] lg:h-screen lg:overflow-hidden">
             <Navbar
-                isThemeFlipped={isThemeFlipped}
-                onThemeToggle={() => setIsThemeFlipped((current) => !current)}
+                isDarkTheme={isDarkTheme}
+                onThemeToggle={() => setIsDarkTheme((current) => !current)}
                 onUploadClick={handleUploadClick}
                 indexedFilename={indexedFilename}
                 isUploading={isUploading}
             />
 
             {serverState === "waking" ? (
-                <div className="relative border-b border-[color:var(--app-border)] bg-[color:var(--app-accent-soft)] px-4 py-2 text-center">
-                    <p className="font-claude-mono inline-flex items-center gap-2 text-[12px] text-[color:var(--app-accent)]">
+                <div className="border-b border-[color:var(--app-border)] bg-[color:var(--app-accent-soft)] px-4 py-2 text-center">
+                    <p className="inline-flex items-center gap-2 text-xs font-medium text-[color:var(--app-accent)]">
                         <FiLoader className="animate-spin text-[13px]" />
-                        <span>Waking up the server… free-tier cold starts can take ~30 seconds.</span>
+                        <span>Waking up the server — this can take up to 30 seconds after idle.</span>
                     </p>
                 </div>
             ) : null}
 
-            <main className="relative mx-auto grid min-h-0 w-full max-w-[1280px] flex-1 gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[336px_minmax(0,1fr)] lg:px-8 lg:py-5">
+            <main className="mx-auto grid min-h-0 w-full max-w-[1240px] flex-1 gap-5 px-4 py-4 sm:px-6 lg:grid-cols-[336px_minmax(0,1fr)] lg:py-5">
                 <ExplorerSidebar
                     indexedFilename={indexedFilename}
                     chunkCount={chunkCount}
@@ -465,48 +432,38 @@ export default function Home() {
                     onDismissError={() => setErrorMessage("")}
                 />
 
-                {/* CONSOLE / CHAT PANEL */}
-                <section className="flex min-h-[560px] flex-col overflow-hidden rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] lg:min-h-0">
-                    {/* Console Header */}
-                    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[color:var(--app-border)] px-4 py-2.5 sm:px-5">
+                {/* Chat Workspace */}
+                <section className="flex min-h-[560px] flex-col overflow-hidden rounded-2xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] lg:min-h-0">
+                    {/* Workspace Header */}
+                    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[color:var(--app-border)] px-5 py-3">
                         <div className="flex min-w-0 items-center gap-2">
-                            <FiTerminal className="shrink-0 text-[13.5px] text-[color:var(--app-accent)]" />
-                            <span className="font-claude-mono truncate text-[12px] text-[color:var(--app-muted)]">
-                                ~/resume-lens/{indexedFilename ?? "session.log"}
-                            </span>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                            {hasUserConversation ? (
-                                <button
-                                    type="button"
-                                    onClick={handleClearChat}
-                                    className="font-claude-mono inline-flex items-center gap-1.5 rounded-md border border-[color:var(--app-border)] px-2 py-1 text-[11px] text-[color:var(--app-muted)] transition hover:border-[color:var(--app-border-strong)] hover:bg-[color:var(--app-surface-2)] hover:text-[color:var(--app-text)]"
-                                >
-                                    <FiRotateCcw className="text-[11px]" />
-                                    <span className="hidden sm:inline">clear</span>
-                                </button>
+                            <FiMessageSquare className="shrink-0 text-[15px] text-[color:var(--app-muted-2)]" />
+                            <h2 className="truncate text-sm font-semibold text-[color:var(--app-text)]">
+                                Resume Assistant
+                            </h2>
+                            {serverState === "offline" ? (
+                                <span className="rounded-full bg-[color:var(--app-danger-soft)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--app-danger)]">
+                                    Server offline
+                                </span>
                             ) : null}
-
-                            <div className="font-claude-mono inline-flex items-center gap-1.5 rounded-md border border-[color:var(--app-border)] bg-[color:var(--app-surface-2)] px-2 py-1 text-[10.5px] uppercase tracking-[0.14em] text-[color:var(--app-muted)]">
-                                <span
-                                    className={`h-1.5 w-1.5 rounded-full ${
-                                        isThinking || isAnalyzingJD || isImproving || isUploading || serverState === "waking"
-                                            ? "rl-led bg-[color:var(--app-accent)]"
-                                            : serverState === "offline"
-                                              ? "bg-[color:var(--app-danger)]"
-                                              : "bg-[color:var(--app-success)]"
-                                    }`}
-                                />
-                                <span>{consoleStatus}</span>
-                            </div>
                         </div>
+
+                        {hasUserConversation ? (
+                            <button
+                                type="button"
+                                onClick={handleClearChat}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--app-border)] px-2.5 py-1 text-xs font-medium text-[color:var(--app-muted)] transition hover:bg-[color:var(--app-surface-2)] hover:text-[color:var(--app-text)]"
+                            >
+                                <FiRotateCcw className="text-[12px]" />
+                                <span>New chat</span>
+                            </button>
+                        ) : null}
                     </div>
 
                     {/* Message Feed */}
                     <div
                         ref={scrollRef}
-                        className="rl-scroll flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5"
+                        className="rl-scroll flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
                     >
                         {messages.map((message) => (
                             <Message key={message.id} message={message} />
@@ -514,8 +471,8 @@ export default function Home() {
 
                         {!hasUserConversation ? (
                             <div className="pt-1">
-                                <p className="font-claude-mono mb-2 text-[11px] uppercase tracking-[0.14em] text-[color:var(--app-muted-2)]">
-                                    try asking
+                                <p className="mb-2 text-xs font-medium text-[color:var(--app-muted-2)]">
+                                    Suggested questions
                                 </p>
                                 <div className="flex flex-wrap gap-2">
                                     {STARTER_PROMPTS.map((prompt) => (
@@ -524,7 +481,7 @@ export default function Home() {
                                             type="button"
                                             disabled={isThinking}
                                             onClick={() => submitQuestion(prompt)}
-                                            className="font-claude-sans rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/80 px-3 py-1.5 text-left text-[12.5px] text-[color:var(--app-muted)] transition hover:border-[color:var(--app-accent)]/60 hover:bg-[color:var(--app-accent-soft)] hover:text-[color:var(--app-text)] disabled:opacity-50"
+                                            className="rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/60 px-3.5 py-2 text-left text-[13px] text-[color:var(--app-muted)] transition hover:border-[color:var(--app-accent)]/50 hover:bg-[color:var(--app-accent-soft)] hover:text-[color:var(--app-text)] disabled:opacity-50"
                                         >
                                             {prompt}
                                         </button>
@@ -533,30 +490,10 @@ export default function Home() {
                             </div>
                         ) : null}
 
-                        {isThinking ? (
-                            <div className="max-w-[80%] rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/85 px-4 py-3">
-                                <div className="font-claude-mono flex items-center gap-2.5 text-[12.5px] text-[color:var(--app-accent)]">
-                                    <span className="rl-spark-spin inline-block text-[14px]">✻</span>
-                                    <span>{TRACE_STEPS[traceIndex]}</span>
-                                </div>
-                            </div>
-                        ) : null}
-
-                        {isAnalyzingJD ? (
-                            <div className="max-w-[80%] rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/85 px-4 py-3">
-                                <div className="font-claude-mono flex items-center gap-2.5 text-[12.5px] text-[color:var(--app-accent)]">
-                                    <span className="rl-spark-spin inline-block text-[14px]">✻</span>
-                                    <span>comparing resume against job description…</span>
-                                </div>
-                            </div>
-                        ) : null}
-
-                        {isImproving ? (
-                            <div className="max-w-[80%] rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/85 px-4 py-3">
-                                <div className="font-claude-mono flex items-center gap-2.5 text-[12.5px] text-[color:var(--app-accent)]">
-                                    <span className="rl-spark-spin inline-block text-[14px]">✻</span>
-                                    <span>reviewing resume sections and scoring impact…</span>
-                                </div>
+                        {loadingText ? (
+                            <div className="inline-flex items-center gap-2.5 rounded-2xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/60 px-4 py-2.5 text-[13px] text-[color:var(--app-muted)]">
+                                <FiLoader className="animate-spin text-[14px] text-[color:var(--app-accent)]" />
+                                <span>{loadingText}</span>
                             </div>
                         ) : null}
                     </div>
@@ -569,44 +506,11 @@ export default function Home() {
                         placeholder={
                             isIndexed
                                 ? "Ask anything about your resume or role fit…"
-                                : "Upload a PDF resume, or try the sample resume…"
+                                : "Upload a PDF resume, or ask a question…"
                         }
                     />
                 </section>
             </main>
-
-            {/* STATUSLINE */}
-            <footer className="font-claude-mono relative shrink-0 border-t border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-4 py-2 text-[11px] text-[color:var(--app-muted)] sm:px-8">
-                <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-5 gap-y-1">
-                    <span className="flex items-center gap-1.5">
-                        <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                                serverState === "waking"
-                                    ? "rl-led bg-[color:var(--app-warning)]"
-                                    : serverState === "offline"
-                                      ? "bg-[color:var(--app-danger)]"
-                                      : isIndexed
-                                        ? "bg-[color:var(--app-success)]"
-                                        : "bg-[color:var(--app-accent)]"
-                            }`}
-                        />
-                        {serverState === "waking"
-                            ? "waking server"
-                            : serverState === "offline"
-                              ? "server unreachable"
-                              : isIndexed
-                                ? "indexed"
-                                : "awaiting pdf"}
-                    </span>
-                    <span>chunks: {chunkCount}</span>
-                    <span>
-                        latency: {lastLatencyMs !== null ? `${lastLatencyMs}ms` : "—"}
-                    </span>
-                    <span className="ml-auto hidden sm:inline">
-                        24h TTL · theme: {isThemeFlipped ? "light" : "dark"}
-                    </span>
-                </div>
-            </footer>
 
             <input
                 ref={fileInputRef}

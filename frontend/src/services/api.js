@@ -32,6 +32,9 @@ export function extractErrorMessage(err, fallback) {
 
 export async function checkHealth(signal) {
     const { data } = await api.get("/health", { signal, timeout: 45000 });
+    if (!data || data.status !== "ok") {
+        throw new Error("Invalid health check response.");
+    }
     return data;
 }
 

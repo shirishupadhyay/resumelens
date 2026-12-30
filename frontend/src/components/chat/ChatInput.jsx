@@ -25,12 +25,8 @@ export default function ChatInput({
     };
 
     return (
-        <div className="border-t border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-3.5 py-3 sm:px-4">
-            <div className="flex items-end gap-2.5 rounded-xl border border-[color:var(--app-border-strong)] bg-[color:var(--app-bg)] px-3.5 py-2.5 transition focus-within:border-[color:var(--app-accent)]">
-                <span className="font-claude-mono rl-cursor mb-1 shrink-0 select-none text-[13.5px] font-semibold text-[color:var(--app-accent)]">
-                    &gt;
-                </span>
-
+        <div className="border-t border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-4 py-3">
+            <div className="flex items-end gap-2.5 rounded-xl border border-[color:var(--app-border-strong)] bg-[color:var(--app-bg)]/50 px-3.5 py-2.5 transition focus-within:border-[color:var(--app-accent)] focus-within:bg-[color:var(--app-surface)]">
                 <textarea
                     ref={textareaRef}
                     rows={1}
@@ -38,7 +34,7 @@ export default function ChatInput({
                     onChange={(event) => onChange(event.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder={placeholder}
-                    className="font-claude-mono rl-scroll max-h-[148px] min-h-[24px] min-w-0 flex-1 resize-none bg-transparent py-0.5 text-[13.5px] leading-6 text-[color:var(--app-text)] outline-none placeholder:text-[color:var(--app-muted-2)]"
+                    className="rl-scroll max-h-[148px] min-h-[24px] min-w-0 flex-1 resize-none bg-transparent py-0.5 text-[14px] leading-6 text-[color:var(--app-text)] outline-none placeholder:text-[color:var(--app-muted-2)]"
                 />
 
                 <button
@@ -52,10 +48,9 @@ export default function ChatInput({
                 </button>
             </div>
 
-            <div className="font-claude-mono mt-1.5 flex items-center justify-between px-1 text-[10.5px] text-[color:var(--app-muted-2)]">
-                <span>Enter to send · Shift+Enter for newline</span>
-                <span className="hidden sm:inline">grounded retrieval</span>
-            </div>
+            <p className="mt-1.5 px-1 text-[11px] text-[color:var(--app-muted-2)]">
+                Press Enter to send · Shift + Enter for a new line
+            </p>
         </div>
     );
 }

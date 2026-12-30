@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-    FiArrowRight,
     FiCheckCircle,
     FiFileText,
     FiShield,
@@ -8,7 +7,6 @@ import {
     FiTrash2,
     FiUploadCloud,
     FiX,
-    FiZap,
 } from "react-icons/fi";
 
 export default function ExplorerSidebar({
@@ -57,22 +55,18 @@ export default function ExplorerSidebar({
     };
 
     return (
-        <aside className="rl-scroll flex flex-col gap-3.5 rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-4 lg:overflow-y-auto">
-            {/* Editorial heading */}
+        <aside className="rl-scroll flex flex-col gap-4 rounded-2xl border border-[color:var(--app-border)] bg-[color:var(--app-surface)] p-4 lg:overflow-y-auto">
+            {/* Header */}
             <div>
-                <p className="font-claude-mono text-[10.5px] font-medium uppercase tracking-[0.18em] text-[color:var(--app-muted)]">
-                    explorer / workspace
-                </p>
-                <h1 className="font-claude-serif mt-1.5 text-[1.65rem] font-medium leading-tight tracking-tight text-[color:var(--app-text)]">
-                    Ask your resume
-                    <span className="font-claude-mono text-[color:var(--app-accent)]">.</span>
+                <h1 className="font-display text-[1.5rem] font-medium leading-snug tracking-tight text-[color:var(--app-text)]">
+                    Review your resume
                 </h1>
-                <p className="font-claude-sans mt-2 text-[13.5px] leading-relaxed text-[color:var(--app-muted)]">
-                    Index a PDF resume to query project framing, role fit, gaps, and deterministic JD overlap.
+                <p className="mt-1 text-[13.5px] leading-relaxed text-[color:var(--app-muted)]">
+                    Upload a PDF to get a structured score, ask questions, or compare against a job description.
                 </p>
             </div>
 
-            {/* Drag & drop / upload box */}
+            {/* Upload area */}
             <div className="space-y-2">
                 <button
                     type="button"
@@ -85,71 +79,73 @@ export default function ExplorerSidebar({
                     className={`group flex w-full items-center gap-3 rounded-xl border border-dashed px-3.5 py-3 text-left transition disabled:opacity-60 ${
                         isDragging
                             ? "border-[color:var(--app-accent)] bg-[color:var(--app-accent-soft)]"
-                            : "border-[color:var(--app-border-strong)] bg-[color:var(--app-surface-2)]/70 hover:border-[color:var(--app-accent)] hover:bg-[color:var(--app-accent-soft)]"
+                            : "border-[color:var(--app-border-strong)] bg-[color:var(--app-bg)]/60 hover:border-[color:var(--app-accent)] hover:bg-[color:var(--app-accent-soft)]"
                     }`}
                 >
-                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[color:var(--app-accent)] text-[color:var(--app-accent-fg)] shadow-xs transition group-hover:scale-[1.03]">
-                        <FiUploadCloud className="text-[16px]" />
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[color:var(--app-accent-soft)] text-[color:var(--app-accent)]">
+                        <FiUploadCloud className="text-[17px]" />
                     </div>
                     <div className="min-w-0 flex-1">
-                        <p className="font-claude-mono text-[12.5px] font-medium text-[color:var(--app-text)]">
-                            {isUploading ? "indexing pdf…" : isDragging ? "drop pdf here" : isIndexed ? "replace resume.pdf" : "+ add resume.pdf"}
+                        <p className="text-[13.5px] font-medium text-[color:var(--app-text)]">
+                            {isUploading
+                                ? "Uploading resume…"
+                                : isDragging
+                                  ? "Drop PDF here"
+                                  : isIndexed
+                                    ? "Upload a different PDF"
+                                    : "Upload resume PDF"}
                         </p>
-                        <p className="font-claude-sans mt-0.5 truncate text-[12px] text-[color:var(--app-muted)]">
-                            PDF only · max 5 MB
+                        <p className="mt-0.5 truncate text-xs text-[color:var(--app-muted-2)]">
+                            Drag and drop or click · up to 5 MB
                         </p>
                     </div>
-                    <FiArrowRight className="shrink-0 text-sm text-[color:var(--app-muted)] transition group-hover:translate-x-0.5 group-hover:text-[color:var(--app-accent)]" />
                 </button>
 
                 <button
                     type="button"
                     onClick={onTrySample}
                     disabled={isUploading}
-                    className="font-claude-mono flex w-full items-center justify-center gap-1.5 rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/70 px-3 py-1.5 text-[11.5px] font-medium text-[color:var(--app-muted)] transition hover:border-[color:var(--app-accent)]/60 hover:bg-[color:var(--app-accent-soft)] hover:text-[color:var(--app-text)] disabled:opacity-50"
+                    className="w-full rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-3 py-1.5 text-center text-xs font-medium text-[color:var(--app-muted)] transition hover:border-[color:var(--app-border-strong)] hover:bg-[color:var(--app-surface-2)] hover:text-[color:var(--app-text)] disabled:opacity-50"
                 >
-                    <FiZap className="text-[12px] text-[color:var(--app-accent)]" />
-                    <span>try with a sample resume</span>
+                    Or try with a sample resume
                 </button>
             </div>
 
-            {/* Indexed file status */}
-            <div className="rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/60 p-3">
+            {/* Active Document */}
+            <div className="rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/50 p-3">
                 <div className="flex items-center justify-between gap-2">
-                    <span className="font-claude-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-[color:var(--app-muted)]">
-                        active document
+                    <span className="text-xs font-semibold text-[color:var(--app-text)]">
+                        Active resume
                     </span>
-                    {isIndexed ? (
-                        <span className="font-claude-mono rounded-md bg-[color:var(--app-success-soft)] px-1.5 py-0.5 text-[10.5px] font-medium text-[color:var(--app-success)]">
-                            {chunkCount} chunks
+                    {isIndexed && chunkCount > 0 ? (
+                        <span className="rounded-full bg-[color:var(--app-success-soft)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--app-success)]">
+                            Ready ({chunkCount} sections)
                         </span>
                     ) : null}
                 </div>
 
                 <div className="mt-2 flex items-center gap-2 rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-2.5 py-2">
-                    <span
-                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                            isIndexed ? "rl-led bg-[color:var(--app-success)]" : "bg-[color:var(--app-muted-2)]"
-                        }`}
-                    />
-                    <FiFileText className="shrink-0 text-[13.5px] text-[color:var(--app-muted)]" />
-                    <span className="font-claude-mono truncate text-[12.5px] text-[color:var(--app-text)]">
-                        {indexedFilename ?? "no_resume_loaded.pdf"}
+                    <FiFileText className="shrink-0 text-[14px] text-[color:var(--app-muted-2)]" />
+                    <span className="truncate text-[13px] font-medium text-[color:var(--app-text)]">
+                        {indexedFilename ?? "No resume uploaded"}
                     </span>
                 </div>
-                <p className="font-claude-mono mt-1.5 truncate text-[11px] text-[color:var(--app-muted)]">
-                    {uploadStatus}
-                </p>
 
-                <div className="mt-2.5 flex flex-col gap-1.5">
+                {uploadStatus ? (
+                    <p className="mt-1.5 truncate text-[11.5px] text-[color:var(--app-muted-2)]">
+                        {uploadStatus}
+                    </p>
+                ) : null}
+
+                <div className="mt-3 flex items-center gap-2">
                     <button
                         type="button"
                         onClick={onImproveResume}
                         disabled={isImproving || !isIndexed}
-                        className="font-claude-mono flex w-full items-center justify-center gap-2 rounded-lg border border-[color:var(--app-border-strong)] bg-[color:var(--app-surface)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--app-text)] transition hover:border-[color:var(--app-accent)] hover:bg-[color:var(--app-accent-soft)] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color:var(--app-border-strong)] bg-[color:var(--app-surface)] px-3 py-1.5 text-[12.5px] font-medium text-[color:var(--app-text)] transition hover:border-[color:var(--app-accent)] hover:bg-[color:var(--app-accent-soft)] disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                        <FiCheckCircle className="text-[13px] text-[color:var(--app-accent)]" />
-                        <span>{isImproving ? "reviewing resume…" : "review & score resume"}</span>
+                        <FiCheckCircle className="text-[13.5px] text-[color:var(--app-accent)]" />
+                        <span>{isImproving ? "Reviewing…" : "Score & Review"}</span>
                     </button>
 
                     {isIndexed ? (
@@ -157,28 +153,29 @@ export default function ExplorerSidebar({
                             type="button"
                             onClick={onDeleteData}
                             disabled={isDeleting || isUploading}
-                            className="font-claude-mono flex w-full items-center justify-center gap-1.5 rounded-lg border border-[color:var(--app-danger)]/30 bg-[color:var(--app-danger-soft)] px-3 py-1.5 text-[11.5px] font-medium text-[color:var(--app-danger)] transition hover:border-[color:var(--app-danger)]/60 disabled:opacity-40"
+                            title="Delete my resume data"
+                            className="inline-flex items-center justify-center gap-1 rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-2.5 py-1.5 text-xs font-medium text-[color:var(--app-danger)] transition hover:border-[color:var(--app-danger)]/40 hover:bg-[color:var(--app-danger-soft)] disabled:opacity-45"
                         >
-                            <FiTrash2 className="text-[12px]" />
-                            <span>{isDeleting ? "deleting…" : "delete my data"}</span>
+                            <FiTrash2 className="text-[13px]" />
+                            <span>{isDeleting ? "…" : "Delete"}</span>
                         </button>
                     ) : null}
                 </div>
             </div>
 
-            {/* JD Match */}
-            <div className="rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/60 p-3">
+            {/* Job Description Match */}
+            <div className="rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/50 p-3">
                 <div className="flex items-center justify-between gap-2">
-                    <span className="font-claude-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-[color:var(--app-muted)]">
-                        jd match
+                    <span className="text-xs font-semibold text-[color:var(--app-text)]">
+                        Job description match
                     </span>
                     {jdText.trim() ? (
                         <button
                             type="button"
                             onClick={() => onJdTextChange("")}
-                            className="font-claude-mono text-[10.5px] text-[color:var(--app-muted)] transition hover:text-[color:var(--app-text)]"
+                            className="text-[11.5px] font-medium text-[color:var(--app-muted-2)] transition hover:text-[color:var(--app-text)]"
                         >
-                            clear
+                            Clear
                         </button>
                     ) : null}
                 </div>
@@ -186,45 +183,34 @@ export default function ExplorerSidebar({
                 <textarea
                     value={jdText}
                     onChange={(event) => onJdTextChange(event.target.value)}
-                    placeholder="Paste a job description to score skill overlap and get tailored reframe tips…"
-                    rows={5}
+                    placeholder="Paste a job description to check skill overlap and get tailored tips…"
+                    rows={4}
                     disabled={isAnalyzingJD}
-                    className="font-claude-sans rl-scroll mt-2 w-full resize-none rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-3 py-2.5 text-[13px] leading-relaxed text-[color:var(--app-text)] outline-none transition placeholder:text-[color:var(--app-muted-2)] focus:border-[color:var(--app-accent)] disabled:opacity-60"
+                    className="rl-scroll mt-2 w-full resize-none rounded-lg border border-[color:var(--app-border)] bg-[color:var(--app-surface)] px-3 py-2 text-[13px] leading-relaxed text-[color:var(--app-text)] outline-none transition placeholder:text-[color:var(--app-muted-2)] focus:border-[color:var(--app-accent)] disabled:opacity-60"
                 />
 
                 <button
                     type="button"
                     onClick={onAnalyzeJD}
                     disabled={isAnalyzingJD || !jdText.trim() || !isIndexed}
-                    className="font-claude-mono mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg bg-[color:var(--app-accent)] px-3 py-2 text-[12.5px] font-semibold text-[color:var(--app-accent-fg)] transition hover:bg-[color:var(--app-accent-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-[color:var(--app-accent)] px-3 py-2 text-[13px] font-medium text-[color:var(--app-accent-fg)] transition hover:bg-[color:var(--app-accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                 >
                     <FiTarget className="text-[14px]" />
-                    <span>{isAnalyzingJD ? "analyzing fit…" : "analyze jd fit"}</span>
+                    <span>{isAnalyzingJD ? "Analyzing fit…" : "Check Match"}</span>
                 </button>
-
-                {!isIndexed ? (
-                    <p className="font-claude-mono mt-1.5 text-[11px] text-[color:var(--app-muted)]">
-                        upload a resume PDF to enable JD analysis
-                    </p>
-                ) : null}
             </div>
 
-            {/* Privacy & retention note */}
-            <div className="mt-auto space-y-1.5 rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/40 p-3">
-                <div className="flex items-center gap-1.5">
-                    <FiShield className="shrink-0 text-[12.5px] text-[color:var(--app-accent)]" />
-                    <p className="font-claude-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-[color:var(--app-muted)]">
-                        privacy &amp; session
-                    </p>
-                </div>
-                <p className="font-claude-sans text-[11.5px] leading-relaxed text-[color:var(--app-muted)]">
-                    Each upload gets a private <code className="font-claude-mono text-[10.5px]">doc_id</code> stored in your browser. Vectors auto-expire from Qdrant after 24h (or anytime via Delete). Prompts and resume text are sent to the configured LLM (Groq/HF) to generate answers.
-                </p>
+            {/* Privacy note */}
+            <div className="mt-auto flex items-start gap-2 rounded-xl border border-[color:var(--app-border)] bg-[color:var(--app-bg)]/40 px-3 py-2.5 text-[11.5px] leading-relaxed text-[color:var(--app-muted)]">
+                <FiShield className="mt-0.5 shrink-0 text-[13px] text-[color:var(--app-muted-2)]" />
+                <span>
+                    Private to your browser session. Data auto-expires after 24 hours (or click Delete anytime). Uses Groq/HF to generate feedback.
+                </span>
             </div>
 
             {errorMessage ? (
-                <div className="font-claude-mono flex items-start justify-between gap-2 rounded-xl border border-[color:var(--app-danger)]/35 bg-[color:var(--app-danger-soft)] px-3 py-2.5 text-[12px] text-[color:var(--app-danger)]">
-                    <span className="leading-relaxed">error: {errorMessage}</span>
+                <div className="flex items-start justify-between gap-2 rounded-xl border border-[color:var(--app-danger)]/35 bg-[color:var(--app-danger-soft)] px-3 py-2.5 text-xs text-[color:var(--app-danger)]">
+                    <span className="leading-relaxed">{errorMessage}</span>
                     <button
                         type="button"
                         onClick={onDismissError}
