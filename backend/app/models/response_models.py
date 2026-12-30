@@ -16,6 +16,10 @@ class SearchResult(BaseModel):
     text: str
     source: str
     doc_id: Optional[str] = None
+    section: Optional[str] = None
+    role_header: Optional[str] = None
+    matched_snippet: Optional[str] = None
+    parent_id: Optional[str] = None
 
 
 class QueryResponse(BaseModel):

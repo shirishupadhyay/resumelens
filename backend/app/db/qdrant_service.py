@@ -118,7 +118,7 @@ class QdrantService:
     def insert_document(
         self,
         embeddings: List[list],
-        chunks: List[str],
+        chunks: List[str | dict],
         filename: str,
         doc_id: Optional[str] = None,
         session_id: Optional[str] = None,
@@ -126,6 +126,7 @@ class QdrantService:
     ):
         """
         Inserts chunks for a single uploaded document identified by doc_id.
+        Accepts either plain chunk strings or structured parent-child chunk dicts.
         Stores full_text on chunk 0 and expires_at on every point so state
         persists across server restarts and expires after DOC_TTL_SECONDS.
         """
@@ -133,16 +134,33 @@ class QdrantService:
         uploaded_at = time.time()
         expires_at = uploaded_at + DOC_TTL_SECONDS
         points = []
-        for idx, (vector, chunk) in enumerate(zip(embeddings, chunks)):
-            payload = {
-                "text": chunk,
-                "source": filename,
-                "chunk_index": idx,
-                "document": filename,
-                "doc_id": effective_doc_id,
-                "uploaded_at": uploaded_at,
-                "expires_at": expires_at,
-            }
+        for idx, (vector, chunk_item) in enumerate(zip(embeddings, chunks)):
+            if isinstance(chunk_item, dict):
+                chunk_text_val = chunk_item["text"]
+                payload = {
+                    "text": chunk_text_val,
+                    "source": filename,
+                    "chunk_index": idx,
+                    "document": filename,
+                    "doc_id": effective_doc_id,
+                    "uploaded_at": uploaded_at,
+                    "expires_at": expires_at,
+                    "parent_id": chunk_item.get("parent_id"),
+                    "parent_text": chunk_item.get("parent_text"),
+                    "section": chunk_item.get("section"),
+                    "role_header": chunk_item.get("role_header"),
+                    "raw_text": chunk_item.get("raw_text"),
+                }
+            else:
+                payload = {
+                    "text": chunk_item,
+                    "source": filename,
+                    "chunk_index": idx,
+                    "document": filename,
+                    "doc_id": effective_doc_id,
+                    "uploaded_at": uploaded_at,
+                    "expires_at": expires_at,
+                }
             if idx == 0 and full_text is not None:
                 payload["full_text"] = full_text
             if session_id:

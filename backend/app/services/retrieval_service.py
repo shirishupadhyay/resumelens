@@ -30,23 +30,44 @@ class RetrievalService:
 
         query_embedding = embedding_service.embed_chunks([question])[0]
 
+        # Fetch extra child hits so deduplicating into parent blocks still yields up to top_k distinct blocks
+        child_limit = max(top_k * 2, top_k)
         results = qdrant_service.search(
             query_embedding,
             doc_id=target_doc_id,
             filename=target_filename,
-            limit=top_k,
+            limit=child_limit,
         )
 
         output = []
+        seen_parents: set[str] = set()
+
         for result in results:
+            payload = result.payload or {}
+            parent_id = payload.get("parent_id")
+            parent_text = payload.get("parent_text")
+            child_text = payload.get("text", "")
+
+            if parent_id:
+                if parent_id in seen_parents:
+                    continue
+                seen_parents.add(parent_id)
+
             output.append(
                 {
                     "score": round(result.score, 4),
-                    "text": result.payload["text"],
-                    "source": result.payload["source"],
-                    "doc_id": result.payload.get("doc_id"),
+                    "text": parent_text or child_text,
+                    "source": payload["source"],
+                    "doc_id": payload.get("doc_id"),
+                    "section": payload.get("section"),
+                    "role_header": payload.get("role_header"),
+                    "matched_snippet": payload.get("raw_text") or child_text,
+                    "parent_id": parent_id,
                 }
             )
+            if len(output) >= top_k:
+                break
+
         return output
 
 
