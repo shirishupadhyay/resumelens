@@ -4,7 +4,7 @@ from app.services.pdf_service import extract_text
 from app.services.chunk_service import build_resume_chunks
 from app.services.embedding_service import embedding_service
 from app.db.qdrant_service import qdrant_service
-from app.core.document_store import save_document_text
+from app.core.document_store import save_document_chunks, save_document_text
 
 
 class IngestService:
@@ -28,6 +28,7 @@ class IngestService:
 
         doc_id = str(uuid4())
         save_document_text(filename, text, doc_id=doc_id)
+        save_document_chunks(doc_id, chunk_records, filename=filename)
 
         embeddings = embedding_service.embed_chunks(
             [record["text"] for record in chunk_records]

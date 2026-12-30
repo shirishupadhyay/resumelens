@@ -59,10 +59,16 @@ export async function uploadResume(file) {
     return data;
 }
 
-export async function sendCareerQuestion(question, docId = null, filename = null) {
+export async function sendCareerQuestion(
+    question,
+    docId = null,
+    filename = null,
+    history = [],
+) {
     const payload = { question };
     if (docId) payload.doc_id = docId;
     if (filename) payload.filename = filename;
+    if (Array.isArray(history) && history.length > 0) payload.history = history;
     const { data } = await api.post("/chat", payload);
     return data;
 }

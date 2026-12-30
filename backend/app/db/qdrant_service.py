@@ -304,6 +304,42 @@ class QdrantService:
         joined = "\n".join(p.get("text", "") for p in valid_payloads if p.get("text"))
         return joined or None
 
+    def get_document_chunks(
+        self,
+        doc_id: Optional[str] = None,
+        filename: Optional[str] = None,
+    ) -> list[dict]:
+        """Return all non-expired chunk records for a document, ordered by chunk_index."""
+        records = self._scroll_doc_points(doc_id=doc_id, filename=filename)
+        if not records:
+            return []
+
+        now = time.time()
+        chunks: list[dict] = []
+        for rec in records:
+            payload = rec.payload or {}
+            expires_at = payload.get("expires_at")
+            if expires_at is not None and float(expires_at) <= now:
+                if doc_id:
+                    self.delete_by_doc_id(doc_id)
+                return []
+            chunks.append(
+                {
+                    "text": payload.get("text", ""),
+                    "raw_text": payload.get("raw_text") or payload.get("text", ""),
+                    "parent_id": payload.get("parent_id"),
+                    "parent_text": payload.get("parent_text"),
+                    "section": payload.get("section"),
+                    "role_header": payload.get("role_header"),
+                    "source": payload.get("source") or payload.get("document") or "resume.pdf",
+                    "doc_id": payload.get("doc_id") or doc_id,
+                    "chunk_index": payload.get("chunk_index", 0),
+                }
+            )
+
+        chunks.sort(key=lambda c: c.get("chunk_index", 0))
+        return chunks
+
     # ------------------------------------------------------------------
     # Latest document resolution (dev fallback only) & Search (scoped)
     # ------------------------------------------------------------------

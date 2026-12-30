@@ -1,15 +1,24 @@
-from app.prompts.chat_prompt import QA_SYSTEM_PROMPT, IMPROVE_SYSTEM_PROMPT, CHAT_SYSTEM_PROMPT
+import re
+from typing import Optional
 
-REVIEW_KEYWORDS = [
-    "review", "score", "rate", "critique", "improve", "improvement",
-    "feedback", "suggestions", "how good is", "analyze", "analysis",
-    "rewrite", "strengthen", "weaknesses", "what's wrong with"
-]
+from app.prompts.chat_prompt import (
+    CHAT_SYSTEM_PROMPT,
+    QA_SYSTEM_PROMPT,
+    REWRITE_QUERY_PROMPT,
+)
+from app.services.llm_service import llm_service
+
 SMALL_TALK_KEYWORDS = [
     "hi", "hello", "hey", "yo", "sup",
     "who are you", "what are you", "what can you do", "help",
     "thanks", "thank you", "bye", "goodbye",
 ]
+
+FOLLOWUP_CUE_RE = re.compile(
+    r"\b(?:it|its|that|this|those|these|them|they|there|same|above|earlier|previous|more|elaborate|expand|rewrite|rephrase|first|second|third|last|one)\b",
+    re.IGNORECASE,
+)
+
 
 def is_small_talk(question: str) -> bool:
     """Cheap heuristic: short message matching a greeting/meta pattern,
@@ -20,33 +29,65 @@ def is_small_talk(question: str) -> bool:
     return False
 
 
-def is_review_request(question: str) -> bool:
-    """Cheap keyword heuristic to route between QA and review prompts."""
-    q = question.lower()
-    return any(kw in q for kw in REVIEW_KEYWORDS)
+def format_history(history: Optional[list[dict]], max_turns: int = 6) -> str:
+    """Format the most recent conversation turns concisely for prompts."""
+    if not history:
+        return "None"
+    recent = history[-max_turns:]
+    lines = []
+    for turn in recent:
+        role = "User" if turn.get("role") == "user" else "Assistant"
+        content = (turn.get("content") or "").strip()
+        if content:
+            lines.append(f"{role}: {content[:500]}")
+    return "\n".join(lines) if lines else "None"
 
 
-def build_prompt(question: str, retrieved_chunks: list) -> str:
-    """
-    Builds the final prompt sent to the LLM, routing between the
-    conversational QA prompt and the structured review prompt based
-    on the user's actual question.
-    """
+def needs_query_rewrite(question: str, history: Optional[list[dict]]) -> bool:
+    """Return True only when history exists and the question looks context-dependent."""
+    if not history:
+        return False
+    stripped = (question or "").strip()
+    if not stripped or is_small_talk(stripped):
+        return False
+    if FOLLOWUP_CUE_RE.search(stripped):
+        return True
+    return len(stripped.split()) <= 4
+
+
+def rewrite_followup_query(question: str, history: Optional[list[dict]]) -> str:
+    """Rewrite a context-dependent follow-up question into a standalone search query."""
+    if not needs_query_rewrite(question, history):
+        return question
+
+    prompt = REWRITE_QUERY_PROMPT.format(
+        history_context=format_history(history, max_turns=6),
+        question=question,
+    )
+    try:
+        rewritten = llm_service.generate(prompt, max_tokens=96, temperature=0.0)
+    except Exception:
+        return question
+
+    cleaned = re.sub(r"<think>.*?</think>", "", rewritten or "", flags=re.DOTALL).strip()
+    cleaned = cleaned.strip("\"'` \n")
+    if not cleaned or len(cleaned) > 300:
+        return question
+    return cleaned
+
+
+def build_prompt(
+    question: str,
+    retrieved_chunks: list,
+    history: Optional[list[dict]] = None,
+) -> str:
+    """Build the final prompt sent to the LLM with retrieved chunks and recent history."""
     if is_small_talk(question):
         return CHAT_SYSTEM_PROMPT.format(question=question)
-        
+
     context = "\n\n".join(chunk["text"] for chunk in retrieved_chunks)
-
-    if is_review_request(question):
-        # kb_context left empty here unless you're separately retrieving
-        # best-practice guidance chunks — pass that in if you have it.
-        return IMPROVE_SYSTEM_PROMPT.format(
-            rubric_context="Not precomputed in chat mode.",
-            resume_context=context,
-            kb_context=""
-        )
-
     return QA_SYSTEM_PROMPT.format(
+        history_context=format_history(history, max_turns=6),
         resume_context=context,
-        question=question
+        question=question,
     )

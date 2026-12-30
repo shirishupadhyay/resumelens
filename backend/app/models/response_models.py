@@ -20,6 +20,9 @@ class SearchResult(BaseModel):
     role_header: Optional[str] = None
     matched_snippet: Optional[str] = None
     parent_id: Optional[str] = None
+    rrf_score: Optional[float] = None
+    bm25_score: Optional[float] = None
+    match_type: Optional[str] = None
 
 
 class QueryResponse(BaseModel):

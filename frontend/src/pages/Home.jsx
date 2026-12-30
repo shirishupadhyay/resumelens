@@ -249,6 +249,17 @@ export default function Home() {
         const trimmedQuestion = questionText.trim();
         if (!trimmedQuestion || isThinking) return;
 
+        const historyPayload = messages
+            .filter(
+                (msg) =>
+                    msg.id !== "welcome" &&
+                    !msg.isError &&
+                    typeof msg.content === "string" &&
+                    msg.content.trim().length > 0,
+            )
+            .slice(-6)
+            .map((msg) => ({ role: msg.role, content: msg.content }));
+
         setErrorMessage("");
         setDraftMessage("");
         setMessages((current) => [
@@ -258,7 +269,12 @@ export default function Home() {
         setIsThinking(true);
 
         try {
-            const response = await sendCareerQuestion(trimmedQuestion, docId, indexedFilename);
+            const response = await sendCareerQuestion(
+                trimmedQuestion,
+                docId,
+                indexedFilename,
+                historyPayload,
+            );
 
             setMessages((current) => [
                 ...current,
