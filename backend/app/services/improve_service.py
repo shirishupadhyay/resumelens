@@ -30,7 +30,7 @@ def run_resume_improve(resume_text: str, kb_context: str = DEFAULT_RESUME_KB) ->
         resume_context=resume_text,
         kb_context=kb_context,
     )
-    raw_output = llm_service.generate(prompt)
+    raw_output = llm_service.generate(prompt, max_tokens=3072, json_mode=True)
     parsed = parse_llm_json(raw_output)
 
     # Never trust LLM score arithmetic — enforce the deterministic rubric values

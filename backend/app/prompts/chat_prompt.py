@@ -40,7 +40,7 @@ Rules:
    - "improve": present in the resume, but weak, vague, or poorly phrased (e.g. passive bullets, buried skills)
    - "polish": minor formatting or wording refinement
 4. Do not rewrite the user's entire resume. Suggest changes; only write a sample rewritten bullet if it directly illustrates a suggestion, and keep it to one line.
-5. If a section has no meaningful issues, say so briefly rather than manufacturing a suggestion.
+5. If a section has no meaningful issues, say so briefly rather than manufacturing a suggestion. Limit output to the top 4 to 6 highest-impact suggestions and keep each finding and fix concise (1-2 sentences).
 6. Set "overall_score" equal to the deterministic total in RUBRIC_METRICS. Respond ONLY in raw JSON with no code fences, no markdown, and no text outside the JSON, in this structure:
 {{
   "overall_score": <deterministic total from RUBRIC_METRICS>,

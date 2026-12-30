@@ -23,7 +23,13 @@ class LLMService:
             else None
         )
 
-    def generate(self, prompt: str, max_tokens: int = 1024, temperature: float = 0.2) -> str:
+    def generate(
+        self,
+        prompt: str,
+        max_tokens: int = 2048,
+        temperature: float = 0.2,
+        json_mode: bool = False,
+    ) -> str:
         """Generate a chat completion for a single prompt."""
         if not self.api_key:
             raise ValueError(f"Missing API key for LLM_PROVIDER={self.provider!r}.")
@@ -33,7 +39,12 @@ class LLMService:
         messages = [{"role": "user", "content": prompt}]
 
         if self.provider == "groq":
-            return self._generate_groq(messages, max_tokens=max_tokens, temperature=temperature)
+            return self._generate_groq(
+                messages,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                json_mode=json_mode,
+            )
 
         if self.provider == "huggingface":
             response = self.hf_client.chat_completion(
@@ -46,20 +57,30 @@ class LLMService:
 
         raise ValueError(f"Unsupported LLM_PROVIDER: {self.provider!r}")
 
-    def _generate_groq(self, messages: list[dict], max_tokens: int, temperature: float) -> str:
+    def _generate_groq(
+        self,
+        messages: list[dict],
+        max_tokens: int,
+        temperature: float,
+        json_mode: bool = False,
+    ) -> str:
         """Call Groq's OpenAI-compatible chat completions endpoint."""
+        body = {
+            "model": self.model,
+            "messages": messages,
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+        }
+        if json_mode:
+            body["response_format"] = {"type": "json_object"}
+
         response = httpx.post(
             f"{GROQ_BASE_URL.rstrip('/')}/chat/completions",
             headers={
                 "Authorization": f"Bearer {self.api_key}",
                 "Content-Type": "application/json",
             },
-            json={
-                "model": self.model,
-                "messages": messages,
-                "max_tokens": max_tokens,
-                "temperature": temperature,
-            },
+            json=body,
             timeout=60.0,
         )
         if not response.is_success:
@@ -74,7 +95,13 @@ class LLMService:
                 response=response,
             )
         data = response.json()
-        return data["choices"][0]["message"]["content"] or ""
+        choice = data["choices"][0]
+        content = choice["message"]["content"] or ""
+        if choice.get("finish_reason") == "length" and json_mode:
+            raise ValueError(
+                "LLM output hit the token limit before completing JSON. Please retry."
+            )
+        return content
 
 
 llm_service = LLMService()

@@ -17,7 +17,7 @@ def run_jd_match(resume_text: str, jd_text: str) -> dict:
     )
 
     # Step 3: call the LLM
-    raw_output = llm_service.generate(prompt)
+    raw_output = llm_service.generate(prompt, max_tokens=2500, json_mode=True)
 
     # Step 4: parse and validate the JSON response
     parsed = parse_llm_json(raw_output)

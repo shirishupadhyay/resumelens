@@ -89,3 +89,6 @@ def test_run_resume_improve_overrides_llm_score_with_rubric():
         assert result["overall_score"] == expected
         assert result["overall_score"] != 82
         assert len(result["score_breakdown"]) == 4
+        _, kwargs = mock_llm.generate.call_args
+        assert kwargs.get("max_tokens", 0) >= 2048
+        assert kwargs.get("json_mode") is True
